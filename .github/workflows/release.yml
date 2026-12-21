@@ -156,10 +156,30 @@ jobs:
         with:
           path: guosen-wealth
           ref: ${{ env.RELEASE_TAG }}
+      - name: Validate app scripts
+        if: needs.prepare.outputs.reuse_host != 'true'
+        shell: bash
+        run: |
+          sh -n install.sh
+          sh -n scripts/package-release.sh
+          for file in app/*.js; do node --check "$file"; done
       - name: Install packaging dependencies
         if: needs.prepare.outputs.reuse_host != 'true'
         shell: powershell
         run: choco install imagemagick --yes --no-progress
+      - name: Validate PowerShell installers
+        shell: pwsh
+        run: |
+          $files = @("install.ps1", "scripts\package-release.ps1")
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+          }
       - name: Build release binary
         if: needs.prepare.outputs.reuse_host != 'true'
         working-directory: guosen-wealth
