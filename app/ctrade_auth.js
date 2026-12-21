@@ -8,14 +8,14 @@
 // original application can never be mistaken for a ctrade session.
 
 import { readFile } from "fs/promises";
+import { homedir } from "os";
 
 const TOKEN_STORE_KEY = "ctrade.session.v1";
 const DEFAULT_SERVER = "http://172.20.2.4:8866";
-// The released gpui-shell host this trial builds against predates os.homedir()
-// and ${homeDir} placeholders. The installer's account on the test machine is
-// claude; a rebuilt host can switch this to ${homeDir} without changing the
-// rest of the data layer.
-const CTRADE_DIR = "/home/claude/.ctrade";
+// The GPUI host is built against gpui-shell 0.8, which exposes os.homedir()
+// and ${homeDir}; this keeps the ctrade directory portable across Linux,
+// macOS and Windows.
+export const CTRADE_DIR = `${homedir()}/.ctrade`;
 const SESSION_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
 
 export function normalizeServer(value) {

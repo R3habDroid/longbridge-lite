@@ -1,5 +1,5 @@
 param(
-    [string]$Binary = "target\release\longbridge-lite.exe",
+    [string]$Binary = "target\release\guosen-wealth.exe",
     [string]$ReuseArchive = ""
 )
 
@@ -7,8 +7,8 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Dist = Join-Path $RepoRoot "dist"
 $Stage = Join-Path $Dist ".package-windows-x86_64"
-$Package = Join-Path $Stage "longbridge-lite"
-$Archive = Join-Path $Dist "longbridge-lite-windows-x86_64.zip"
+$Package = Join-Path $Stage "guosen-wealth"
+$Archive = Join-Path $Dist "guosen-wealth-windows-x86_64.zip"
 $BinaryPath = Join-Path $RepoRoot $Binary
 
 New-Item -ItemType Directory -Force $Dist | Out-Null
@@ -24,7 +24,7 @@ if ($ReuseArchive) {
         throw "reuse archive is missing: $ReuseArchivePath"
     }
     Expand-Archive $ReuseArchivePath -DestinationPath $Stage
-    if (-not (Test-Path (Join-Path $Package "bin\longbridge-lite.exe") -PathType Leaf)) {
+    if (-not (Test-Path (Join-Path $Package "bin\guosen-wealth.exe") -PathType Leaf)) {
         throw "reuse archive has no Windows host"
     }
     Remove-Item -Recurse -Force (Join-Path $Package "app") -ErrorAction SilentlyContinue
@@ -44,7 +44,7 @@ if (-not (Get-Command magick -ErrorAction SilentlyContinue)) {
 }
 
 New-Item -ItemType Directory -Force (Join-Path $Package "bin"), (Join-Path $Package "app") | Out-Null
-Copy-Item $BinaryPath (Join-Path $Package "bin\longbridge-lite.exe")
+Copy-Item $BinaryPath (Join-Path $Package "bin\guosen-wealth.exe")
 Copy-Item -Recurse (Join-Path $RepoRoot "app\*") (Join-Path $Package "app")
 & magick -background none (Join-Path $RepoRoot "assets\app-icon.svg") `
     -define "icon:auto-resize=256,128,64,48,32,16" (Join-Path $Package "app-icon.ico")

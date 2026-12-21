@@ -32,29 +32,26 @@ longer imported by `main.js`.
 
 ## Host and paths
 
-The official Longbridge Lite **v0.6.0** GPUI host was used for the first trial.
-That host does not support `${homeDir}` in the manifest or `os.homedir()`, so
-this trial manifest grants the test account's directory directly:
+The fork now builds its host against **gpui-shell 0.8.0**. That version exposes
+`${homeDir}` in the manifest and `os.homedir()` to the script, so the ctrade
+directory is resolved per user: `~/.ctrade` on Linux/macOS and
+`%USERPROFILE%\.ctrade` on Windows. The manifest grants that directory and the
+plugin directory only, and the network allowlist remains the cli-server host
+plus loopback.
 
-```text
-/home/claude/.ctrade
-```
+The server address is read from that `.ctrade/server` file; without it the
+fallback is `http://172.20.2.4:8866`. The host's own storage now comes from
+gpui-shell's platform data directory (`set_bundle_id`), not the hardcoded
+XDG/HOME path the old host used, which also fixes Windows app-data lookup.
 
-The server address is read from `~/.ctrade/server`; without that file the
-fallback is `http://172.20.2.4:8866`. The manifest also allows only that
-host plus loopback. A host rebuilt from the fork's current Cargo.lock
-(gpui-kit 0.7.x) can switch the manifest/code to `${homeDir}`/`os.homedir()`
-for portability.
-
-For the first trial, the official host release was started with the fork's app
-directory:
+For a source run:
 
 ```sh
-LONGBRIDGE_LITE_APP_DIR=/path/to/client-lite/app \
-  /path/to/longbridge-lite.app/bin/longbridge-lite
+GUOSEN_WEALTH_APP_DIR=/path/to/client-lite/app \
+  /path/to/guosen-wealth.app/bin/guosen-wealth
 ```
 
-On WSL the official host needed `libxkbcommon-x11-0` and `libxcb-xkb1`.
+On WSL the Linux host needs `libxkbcommon-x11-0` and `libxcb-xkb1`.
 
 ## Known differences / limits
 
@@ -67,8 +64,6 @@ On WSL the official host needed `libxkbcommon-x11-0` and `libxcb-xkb1`.
 - Order replace has no canonical counterpart yet.
 - The original Longbridge-specific tests still target the unused upstream
   modules; the new boundary has no equivalent test suite yet.
-- Host-level naming (binary name, installer, CI, plugin id
-  `com.longbridge.desktop-lite`) and upstream GitHub attribution are still
-  inherited; a host rebuild/packaging pass is needed before this is a fully
-  renamed distribution. The app icon and Linux desktop entry sources have
-  already been switched to 国信财富（海南）.
+- The binary, installers, CI artifact names and plugin id
+  (`com.guosenwealth.desktop`) are now guosen-wealth / 国信财富（海南）; the
+  GitHub repository itself remains `R3habDroid/longbridge-lite`.

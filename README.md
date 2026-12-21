@@ -25,20 +25,33 @@
 - Omarchy 跟随系统主题、深浅色切换、原有键盘导航和快捷键
 - 保留 Longbridge Lite 的可调整分栏、虚拟列表和 GPUI Shell 渲染层
 
-## 运行
+## 安装
 
-本 fork 目前还没有生成自己的 release 安装包。可以用本仓库的 Rust host 构建，也可以使用已安装的 Longbridge Lite host，把 app 目录指向本仓库：
+Windows x64（Windows 10 及以上）在 PowerShell 中安装：
+
+```powershell
+irm https://raw.githubusercontent.com/R3habDroid/longbridge-lite/main/install.ps1 | iex
+```
+
+安装脚本会把程序放到 `%LOCALAPPDATA%\guosen-wealth`，加入用户 PATH，并创建“国信财富（海南）”开始菜单快捷方式。
+
+Linux x86_64 / macOS arm64：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/R3habDroid/longbridge-lite/main/install.sh | sh
+```
+
+也可以从源码运行：
 
 ```sh
 # 方式一：从本仓库构建 host 和 app
 cargo run
 
-# 方式二：使用已安装的 Longbridge Lite host，加载本仓库 app
-LONGBRIDGE_LITE_APP_DIR="$PWD/app" longbridge-lite
+# 方式二：使用已安装的 host，加载本仓库 app
+GUOSEN_WEALTH_APP_DIR="$PWD/app" guosen-wealth
 ```
 
-当前用的官方 Longbridge Lite v0.6.0 host 不支持 manifest 的 `${homeDir}` 占位符和 `os.homedir()`，所以本轮路径直接写成 `/home/claude/.ctrade`。在没有这个限制的环境里，应改为 `~/.ctrade`。
-Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
+host 使用 gpui-shell 0.8.0，支持 `${homeDir}` 和 `os.homedir()`；Linux/macOS 的 ctrade 目录是 `~/.ctrade`，Windows 是 `%USERPROFILE%\.ctrade`。旧的官方 Longbridge Lite v0.6.0 host 不支持这些能力，不能加载当前 app。Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
 
 登录时显示的服务地址来自 `~/.ctrade/server`。文件不存在时回退到 `http://172.20.2.4:8866`；行情地址由这个地址的端口从 `8866` 换成 `8867` 得到。
 
@@ -108,12 +121,12 @@ Rust host（src/main.rs）
 
 ## 已知限制
 
-- 当前官方 Longbridge Lite v0.6.0 host 不支持 `${homeDir}` / `os.homedir()`，路径写死为 `/home/claude/.ctrade`；换成新 host 后需要改 manifest 和 `ctrade_auth.js`、`ctrade_http.js`。
+- 应用 manifest 要求 gpui-shell 0.8.0；旧的官方 Longbridge Lite v0.6.0 host 不能加载当前 app。需要从本 fork 构建 host 或使用本 fork 发布的安装包。
 - szmd 目前只有当日分钟数据。默认图表为 Intraday；5D/1D 等历史周期仍可选择，但只能显示当日已有切片，不会伪造历史。
 - 持仓按 `qty > 0` 过滤；港股等非 A 股持仓和北交所行情不在当前行情源支持范围内。
 - szmd ticks 在收盘后可能为空；盘口和其他行情仍会刷新。
 - 改单没有规范接口对应实现。
-- host 二进制名、安装脚本、CI、`PLUGIN_ID`（`com.longbridge.desktop-lite`）和部分上游内部标识仍是 Longbridge Lite 的命名；应用内标题、登录页、README、应用 logo 和应用图标源文件已经切换。
+- 二进制名、安装脚本、CI 产物名和 `PLUGIN_ID`（`com.guosenwealth.desktop`）已经切换到 guosen-wealth / 国信财富；GitHub 仓库地址仍沿用 fork `R3habDroid/longbridge-lite`。部分上游类型名、注释和旧测试仍保留 Longbridge 字样。
 - 上游 OAuth/Longbridge 模块仍留在仓库中但未使用；上游 Rust 测试仍按旧 OAuth/WebSocket 边界和旧 logo 断言，尚未完整迁移到 ctrade 边界。
 - 下单和撤单都已映射到规范接口，但本轮没有做真实委托/撤单回归；改单显式拒绝。
 

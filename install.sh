@@ -1,15 +1,15 @@
 #!/bin/sh
 set -eu
 
-repository="longbridge/longbridge-lite"
+repository="R3habDroid/longbridge-lite"
 version="latest"
 uninstall=0
-bundle_path="${LONGBRIDGE_LITE_BUNDLE_PATH:-}"
+bundle_path="${GUOSEN_WEALTH_BUNDLE_PATH:-}"
 
 usage() {
   printf '%s\n' \
     'Usage: install.sh [--version <version>] [--uninstall]' \
-    'Environment: LONGBRIDGE_LITE_BUNDLE_PATH installs a local release archive.'
+    'Environment: GUOSEN_WEALTH_BUNDLE_PATH installs a local release archive.'
 }
 
 while [ "$#" -gt 0 ]; do
@@ -26,13 +26,13 @@ arch=$(uname -m)
 case "$os:$arch" in
   Darwin:arm64 | Darwin:aarch64)
     target="macos-aarch64"
-    install_dir="$HOME/Applications/Longbridge Lite.app"
-    command_path="$install_dir/Contents/MacOS/longbridge-lite"
+    install_dir="$HOME/Applications/GuosenWealth.app"
+    command_path="$install_dir/Contents/MacOS/guosen-wealth"
     ;;
   Linux:x86_64 | Linux:amd64)
     target="linux-x86_64"
-    install_dir="$HOME/.local/longbridge-lite.app"
-    command_path="$install_dir/bin/longbridge-lite"
+    install_dir="$HOME/.local/guosen-wealth.app"
+    command_path="$install_dir/bin/guosen-wealth"
     ;;
   *)
     printf 'unsupported platform: %s %s (published: macOS arm64, Linux x86_64)\n' "$os" "$arch" >&2
@@ -41,9 +41,9 @@ case "$os:$arch" in
 esac
 
 bin_dir="$HOME/.local/bin"
-bin_link="$bin_dir/longbridge-lite"
+bin_link="$bin_dir/guosen-wealth"
 desktop_dir="$HOME/.local/share/applications"
-desktop_file="$desktop_dir/longbridge-lite.desktop"
+desktop_file="$desktop_dir/guosen-wealth.desktop"
 
 if [ "$uninstall" -eq 1 ]; then
   rm -rf "$install_dir"
@@ -52,18 +52,18 @@ if [ "$uninstall" -eq 1 ]; then
     rm -f "$desktop_file"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$desktop_dir" || true
   fi
-  printf 'Longbridge Lite removed; user data was preserved.\n'
+  printf '国信财富（海南） removed; user data was preserved.\n'
   exit 0
 fi
 
 if [ "$os" = Linux ] && command -v ldd >/dev/null 2>&1; then
   ldd_line=$(ldd --version 2>&1 | head -n 1 || true)
-  case "$ldd_line" in *musl*) printf 'Longbridge Lite requires glibc; musl is not supported.\n' >&2; exit 1 ;; esac
+  case "$ldd_line" in *musl*) printf '国信财富（海南） requires glibc; musl is not supported.\n' >&2; exit 1 ;; esac
   glibc=$(printf '%s\n' "$ldd_line" | sed -n 's/.* \([0-9][0-9]*\.[0-9][0-9]*\)$/\1/p')
   if [ -n "$glibc" ]; then
     major=${glibc%%.*}; minor=${glibc#*.}
     if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 35 ]; }; then
-      printf 'Longbridge Lite requires glibc >= 2.35; found %s.\n' "$glibc" >&2
+      printf '国信财富（海南） requires glibc >= 2.35; found %s.\n' "$glibc" >&2
       exit 1
     fi
   fi
@@ -78,9 +78,9 @@ else
   exit 1
 fi
 
-temp=$(mktemp -d "${TMPDIR:-/tmp}/longbridge-lite-install-XXXXXX")
+temp=$(mktemp -d "${TMPDIR:-/tmp}/guosen-wealth-install-XXXXXX")
 trap 'rm -rf "$temp"' EXIT HUP INT TERM
-asset="longbridge-lite-$target.tar.gz"
+asset="guosen-wealth-$target.tar.gz"
 
 if [ -n "$bundle_path" ]; then
   archive=$bundle_path
@@ -114,9 +114,9 @@ staging="$temp/extracted"
 mkdir -p "$staging"
 tar -xzf "$archive" -C "$staging"
 if [ "$os" = Darwin ]; then
-  source_dir="$staging/Longbridge Lite.app"
+  source_dir="$staging/GuosenWealth.app"
 else
-  source_dir="$staging/longbridge-lite.app"
+  source_dir="$staging/guosen-wealth.app"
 fi
 [ -d "$source_dir" ] || { printf 'release archive has an unexpected layout.\n' >&2; exit 1; }
 
@@ -134,13 +134,13 @@ ln -sfn "$command_path" "$bin_link"
 
 if [ "$os" = Linux ]; then
   mkdir -p "$desktop_dir"
-  icon="$install_dir/share/icons/hicolor/512x512/apps/longbridge-lite.png"
+  icon="$install_dir/share/icons/hicolor/512x512/apps/guosen-wealth.png"
   sed -e "s|^Exec=.*|Exec=$command_path|" -e "s|^Icon=.*|Icon=$icon|" \
-    "$install_dir/share/applications/longbridge-lite.desktop" > "$desktop_file"
+    "$install_dir/share/applications/guosen-wealth.desktop" > "$desktop_file"
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$desktop_dir" || true
 fi
 
-printf 'Longbridge Lite installed at %s\n' "$install_dir"
+printf '国信财富（海南） installed at %s\n' "$install_dir"
 case ":$PATH:" in
   *":$bin_dir:"*) ;;
   *) printf '%s is not on PATH; add it to your shell configuration.\n' "$bin_dir" ;;

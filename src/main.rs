@@ -6,7 +6,7 @@ use gpui_kit::{
 };
 use gpui_shell::{AppAssets, HostModule, HostValue, ShellRuntime, plugin::PluginManifest};
 
-const PLUGIN_ID: &str = "com.longbridge.desktop-lite";
+const PLUGIN_ID: &str = "com.guosenwealth.desktop";
 
 /// How tall the application draws its own title bar, and where the macOS
 /// traffic lights have to sit inside it.
@@ -50,11 +50,8 @@ fn main() {
         .with_assets(assets)
         .run(move |cx| {
             gpui_shell::init(cx);
-            gpui_shell::set_bundle_id(PLUGIN_ID).expect("failed to configure application identity");
-            // Keep the PluginManager-era location so an upgrade does not make
-            // an existing OAuth session look as though it disappeared.
-            let data_dir = plugin_data_dir().expect("failed to locate application storage");
-            gpui_shell::set_storage_path(data_dir.join("store.json"));
+            let data_dir = gpui_shell::set_bundle_id(PLUGIN_ID)
+                .expect("failed to configure application identity");
             let manifest = PluginManifest::read(&app_root).expect("failed to read application manifest");
             gpui_shell::set_capabilities(manifest.capabilities(&app_root, &data_dir));
             install_omarchy_theme_reader().expect("failed to install Omarchy theme reader");
@@ -200,30 +197,17 @@ fn install_omarchy_theme_reader() -> Result<(), gpui_shell::HostError> {
     )
 }
 
-fn plugin_data_dir() -> Result<PathBuf, String> {
-    let data_home = std::env::var_os("XDG_DATA_HOME")
-        .filter(|path| !path.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .map(|home| home.join(".local/share"))
-        })
-        .ok_or_else(|| "neither XDG_DATA_HOME nor HOME is set".to_owned())?;
-    Ok(data_home.join("gpui-shell/plugins").join(PLUGIN_ID))
-}
-
 /// Finds the script application in an installed bundle or the source tree.
 ///
 /// Release packages are relocatable: every candidate is derived from the
 /// executable itself. The manifest-directory path is deliberately last and
 /// exists only for `cargo run` from a checkout.
 fn application_dir() -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os("LONGBRIDGE_LITE_APP_DIR") {
+    if let Some(path) = std::env::var_os("GUOSEN_WEALTH_APP_DIR") {
         let path = PathBuf::from(path);
         return is_application_dir(&path)
             .then_some(path)
-            .ok_or_else(|| "LONGBRIDGE_LITE_APP_DIR does not contain gpui-shell.json".to_owned());
+            .ok_or_else(|| "GUOSEN_WEALTH_APP_DIR does not contain gpui-shell.json".to_owned());
     }
 
     let executable = std::env::current_exe()

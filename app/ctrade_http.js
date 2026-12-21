@@ -7,7 +7,7 @@
 // sync.
 
 import { readFile, writeFile } from "fs/promises";
-import { accessToken, currentServer } from "./ctrade_auth.js";
+import { CTRADE_DIR, accessToken, currentServer } from "./ctrade_auth.js";
 import { fetchQuoteSnapshots, lookupInstrument } from "./ctrade_market.js";
 import { startedToday, toLongbridgeOrder, toLongbridgeOrders } from "./ctrade_orders.js";
 
@@ -21,7 +21,7 @@ const CNY_TO_USD = 0.139;
 const ORDER_PAGE_LIMIT = 500;
 
 function watchlistPath() {
-  return "/home/claude/.ctrade/watchlist.json";
+  return `${CTRADE_DIR}/watchlist.json`;
 }
 
 function parseWatchlist(text) {

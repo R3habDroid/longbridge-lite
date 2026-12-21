@@ -1,4 +1,4 @@
-name: Release Longbridge Lite
+name: Release 国信财富（海南）
 
 on:
   push:
@@ -45,9 +45,9 @@ jobs:
             assets=$(gh release view "$previous_tag" --json assets --jq '.assets[].name')
             reusable_assets=true
             for asset in \
-              longbridge-lite-macos-aarch64.tar.gz \
-              longbridge-lite-linux-x86_64.tar.gz \
-              longbridge-lite-windows-x86_64.zip; do
+              guosen-wealth-macos-aarch64.tar.gz \
+              guosen-wealth-linux-x86_64.tar.gz \
+              guosen-wealth-windows-x86_64.zip; do
               if ! grep -Fxq "$asset" <<< "$assets"; then
                 reusable_assets=false
               fi
@@ -66,38 +66,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: longbridge-lite
+          path: guosen-wealth
           ref: ${{ env.RELEASE_TAG }}
       - name: Install packaging dependencies
         if: needs.prepare.outputs.reuse_host != 'true'
         run: brew install imagemagick librsvg
       - name: Build release binary
         if: needs.prepare.outputs.reuse_host != 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         run: cargo build --locked --release
       - name: Download previous native host
         if: needs.prepare.outputs.reuse_host == 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_TAG: ${{ needs.prepare.outputs.previous_tag }}
-        run: gh release download "$PREVIOUS_TAG" --pattern longbridge-lite-macos-aarch64.tar.gz --output previous-host.tar.gz
+        run: gh release download "$PREVIOUS_TAG" --pattern guosen-wealth-macos-aarch64.tar.gz --output previous-host.tar.gz
       - name: Build application archive
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         env:
           REUSE_HOST: ${{ needs.prepare.outputs.reuse_host }}
         run: |
           if [[ "$REUSE_HOST" == "true" ]]; then
-            export LONGBRIDGE_LITE_REUSE_ARCHIVE="$PWD/previous-host.tar.gz"
+            export GUOSEN_WEALTH_REUSE_ARCHIVE="$PWD/previous-host.tar.gz"
           fi
           scripts/package-release.sh macos-aarch64
-          mkdir -p /tmp/longbridge-lite-smoke
-          tar -xzf dist/longbridge-lite-macos-aarch64.tar.gz -C /tmp/longbridge-lite-smoke
-          '/tmp/longbridge-lite-smoke/Longbridge Lite.app/Contents/MacOS/longbridge-lite' --check-resources
+          mkdir -p /tmp/guosen-wealth-smoke
+          tar -xzf dist/guosen-wealth-macos-aarch64.tar.gz -C /tmp/guosen-wealth-smoke
+          '/tmp/guosen-wealth-smoke/GuosenWealth.app/Contents/MacOS/guosen-wealth' --check-resources
       - uses: actions/upload-artifact@v4
         with:
-          name: longbridge-lite-macos-aarch64
-          path: longbridge-lite/dist/longbridge-lite-macos-aarch64.tar.gz
+          name: guosen-wealth-macos-aarch64
+          path: guosen-wealth/dist/guosen-wealth-macos-aarch64.tar.gz
           if-no-files-found: error
 
   linux-x86_64:
@@ -107,7 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: longbridge-lite
+          path: guosen-wealth
           ref: ${{ env.RELEASE_TAG }}
       - name: Install GPUI and packaging dependencies
         if: needs.prepare.outputs.reuse_host != 'true'
@@ -120,31 +120,31 @@ jobs:
             vulkan-validationlayers
       - name: Build release binary
         if: needs.prepare.outputs.reuse_host != 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         run: cargo build --locked --release
       - name: Download previous native host
         if: needs.prepare.outputs.reuse_host == 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_TAG: ${{ needs.prepare.outputs.previous_tag }}
-        run: gh release download "$PREVIOUS_TAG" --pattern longbridge-lite-linux-x86_64.tar.gz --output previous-host.tar.gz
+        run: gh release download "$PREVIOUS_TAG" --pattern guosen-wealth-linux-x86_64.tar.gz --output previous-host.tar.gz
       - name: Build application archive
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         env:
           REUSE_HOST: ${{ needs.prepare.outputs.reuse_host }}
         run: |
           if [[ "$REUSE_HOST" == "true" ]]; then
-            export LONGBRIDGE_LITE_REUSE_ARCHIVE="$PWD/previous-host.tar.gz"
+            export GUOSEN_WEALTH_REUSE_ARCHIVE="$PWD/previous-host.tar.gz"
           fi
           scripts/package-release.sh linux-x86_64
-          mkdir -p /tmp/longbridge-lite-smoke
-          tar -xzf dist/longbridge-lite-linux-x86_64.tar.gz -C /tmp/longbridge-lite-smoke
-          /tmp/longbridge-lite-smoke/longbridge-lite.app/bin/longbridge-lite --check-resources
+          mkdir -p /tmp/guosen-wealth-smoke
+          tar -xzf dist/guosen-wealth-linux-x86_64.tar.gz -C /tmp/guosen-wealth-smoke
+          /tmp/guosen-wealth-smoke/guosen-wealth.app/bin/guosen-wealth --check-resources
       - uses: actions/upload-artifact@v4
         with:
-          name: longbridge-lite-linux-x86_64
-          path: longbridge-lite/dist/longbridge-lite-linux-x86_64.tar.gz
+          name: guosen-wealth-linux-x86_64
+          path: guosen-wealth/dist/guosen-wealth-linux-x86_64.tar.gz
           if-no-files-found: error
 
   windows-x86_64:
@@ -154,7 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: longbridge-lite
+          path: guosen-wealth
           ref: ${{ env.RELEASE_TAG }}
       - name: Install packaging dependencies
         if: needs.prepare.outputs.reuse_host != 'true'
@@ -162,18 +162,18 @@ jobs:
         run: choco install imagemagick --yes --no-progress
       - name: Build release binary
         if: needs.prepare.outputs.reuse_host != 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         run: cargo build --locked --release
       - name: Download previous native host
         if: needs.prepare.outputs.reuse_host == 'true'
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_TAG: ${{ needs.prepare.outputs.previous_tag }}
         shell: powershell
-        run: gh release download $env:PREVIOUS_TAG --pattern longbridge-lite-windows-x86_64.zip --output previous-host.zip
+        run: gh release download $env:PREVIOUS_TAG --pattern guosen-wealth-windows-x86_64.zip --output previous-host.zip
       - name: Build application archive
-        working-directory: longbridge-lite
+        working-directory: guosen-wealth
         shell: powershell
         env:
           REUSE_HOST: ${{ needs.prepare.outputs.reuse_host }}
@@ -183,12 +183,12 @@ jobs:
           } else {
             scripts/package-release.ps1
           }
-          Expand-Archive dist\longbridge-lite-windows-x86_64.zip -DestinationPath $env:RUNNER_TEMP\longbridge-lite-smoke
-          & $env:RUNNER_TEMP\longbridge-lite-smoke\longbridge-lite\bin\longbridge-lite.exe --check-resources
+          Expand-Archive dist\guosen-wealth-windows-x86_64.zip -DestinationPath $env:RUNNER_TEMP\guosen-wealth-smoke
+          & $env:RUNNER_TEMP\guosen-wealth-smoke\guosen-wealth\bin\guosen-wealth.exe --check-resources
       - uses: actions/upload-artifact@v4
         with:
-          name: longbridge-lite-windows-x86_64
-          path: longbridge-lite/dist/longbridge-lite-windows-x86_64.zip
+          name: guosen-wealth-windows-x86_64
+          path: guosen-wealth/dist/guosen-wealth-windows-x86_64.zip
           if-no-files-found: error
 
   release:
@@ -201,7 +201,7 @@ jobs:
           ref: ${{ env.RELEASE_TAG }}
       - uses: actions/download-artifact@v4
         with:
-          pattern: longbridge-lite-*
+          pattern: guosen-wealth-*
           path: release-assets
           merge-multiple: true
       - name: Validate tag version
@@ -219,7 +219,7 @@ jobs:
           set -euo pipefail
           cp install.sh install.ps1 release-assets/
           cd release-assets
-          sha256sum longbridge-lite-* install.sh install.ps1 > SHA256SUMS
+          sha256sum guosen-wealth-* install.sh install.ps1 > SHA256SUMS
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -229,5 +229,5 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" release-assets/* --clobber
           else
-            gh release create "$RELEASE_TAG" release-assets/* --verify-tag --generate-notes --title "Longbridge Lite $RELEASE_TAG"
+            gh release create "$RELEASE_TAG" release-assets/* --verify-tag --generate-notes --title "国信财富（海南） $RELEASE_TAG"
           fi
