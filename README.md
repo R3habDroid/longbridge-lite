@@ -51,7 +51,7 @@ cargo run
 GUOSEN_WEALTH_APP_DIR="$PWD/app" guosen-wealth
 ```
 
-host 使用 gpui-shell 0.8.0，支持 `${homeDir}` 和 `os.homedir()`；Linux/macOS 的 ctrade 目录是 `~/.ctrade`，Windows 是 `%USERPROFILE%\.ctrade`。旧的官方 Longbridge Lite v0.6.0 host 不支持这些能力，不能加载当前 app。Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
+host 使用 gpui-shell 0.8.1（app manifest 要求最低 0.8.0），支持 `${homeDir}` 和 `os.homedir()`；Linux/macOS 的 ctrade 目录是 `~/.ctrade`，Windows 是 `%USERPROFILE%\.ctrade`。旧的官方 Longbridge Lite v0.6.0 host 不支持这些能力，不能加载当前 app。Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
 
 登录时显示的服务地址来自 `~/.ctrade/server`。文件不存在时回退到 `http://172.20.2.4:8866`；行情地址由这个地址的端口从 `8866` 换成 `8867` 得到。
 

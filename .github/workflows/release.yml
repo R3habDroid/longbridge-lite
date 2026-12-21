@@ -159,6 +159,7 @@ jobs:
       - name: Validate app scripts
         if: needs.prepare.outputs.reuse_host != 'true'
         shell: bash
+        working-directory: guosen-wealth
         run: |
           sh -n install.sh
           sh -n scripts/package-release.sh
@@ -169,6 +170,7 @@ jobs:
         run: choco install imagemagick --yes --no-progress
       - name: Validate PowerShell installers
         shell: pwsh
+        working-directory: guosen-wealth
         run: |
           $files = @("install.ps1", "scripts\package-release.ps1")
           foreach ($file in $files) {

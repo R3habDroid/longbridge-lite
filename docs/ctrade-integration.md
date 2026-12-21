@@ -32,7 +32,8 @@ longer imported by `main.js`.
 
 ## Host and paths
 
-The fork now builds its host against **gpui-shell 0.8.0**. That version exposes
+The fork now builds its host against **gpui-shell 0.8.1** (the app manifest's
+`shell-version` is the minimum 0.8.0). That version exposes
 `${homeDir}` in the manifest and `os.homedir()` to the script, so the ctrade
 directory is resolved per user: `~/.ctrade` on Linux/macOS and
 `%USERPROFILE%\.ctrade` on Windows. The manifest grants that directory and the
