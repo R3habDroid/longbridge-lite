@@ -53,8 +53,9 @@ On WSL the official host needed `libxkbcommon-x11-0` and `libxcb-xkb1`.
 
 ## Known differences / limits
 
-- szmd has current-day minute bars only; 5D/1D charts show the available
-  current-day slice instead of fabricated history.
+- szmd has current-day minute bars only; the default chart mode is Intraday,
+  and 5D/1D remain selectable but show only the available current-day slice
+  instead of fabricated history.
 - Positions are shown for positive quantities only; Hong Kong / non-A-share
   rows already excluded by cli-server are not displayed.
 - The CNY-to-USD conversion is display-only (fixed 0.139).

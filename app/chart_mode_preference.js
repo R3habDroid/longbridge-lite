@@ -11,7 +11,10 @@ import { CHART_MODES } from "./chart_modes.js";
 const CHART_MODE_KEY = "workspace.chart-mode.v1";
 
 /** What the Chart shows before anyone has chosen: five sessions of intraday. */
-export const DEFAULT_CHART_MODE = "5D";
+// szmd retains current-day minute bars only. Intraday is the mode this data
+// source can answer honestly on its own; the historical modes remain
+// selectable but only have the current-day slice to draw.
+export const DEFAULT_CHART_MODE = "intraday";
 
 /**
  * The stored interval, or the default.
