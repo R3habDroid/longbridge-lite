@@ -118,7 +118,7 @@ export function symbolFromInput(value) {
     return { symbol: "", error: "Include the market, as in AAPL.US or 700.HK." };
   }
   if (!/^[A-Z0-9]+(-[A-Z0-9]+)?\.[A-Z]{2,4}$/.test(typed)) {
-    return { symbol: "", error: `${typed} is not a Longbridge symbol.` };
+    return { symbol: "", error: `${typed} is not a valid symbol.` };
   }
   return { symbol: typed, error: "" };
 }

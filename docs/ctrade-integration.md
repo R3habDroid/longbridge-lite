@@ -1,7 +1,8 @@
 # CTrade data integration (trial fork)
 
-This branch keeps the Longbridge Lite shell, GPUI host and view code, and
-replaces only the external data boundary.
+This branch keeps the Longbridge Lite shell, GPUI host and view code, replaces
+the external data boundary with ctrade, and carries the 国信财富（海南）brand
+into the visible application and README.
 
 ## What changed
 
@@ -21,6 +22,10 @@ replaces only the external data boundary.
   and chart queries keep their original shapes.
 - **Order pushes**: the Longbridge trade WebSocket is replaced by polling the
   canonical order list.
+- **Branding**: the title-bar mark/label, login card, footer, window title and
+  README use 国信财富（海南）. The upstream Longbridge logo assets remain in the
+  tree for the unused upstream modules and tests; the Longbridge website menu
+  item was removed.
 
 The Longbridge auth/http/quote-stream modules are left in the tree but are no
 longer imported by `main.js`.
@@ -60,7 +65,10 @@ On WSL the official host needed `libxkbcommon-x11-0` and `libxcb-xkb1`.
   rows already excluded by cli-server are not displayed.
 - The CNY-to-USD conversion is display-only (fixed 0.139).
 - Order replace has no canonical counterpart yet.
-- The upstream view branding, README and Longbridge links were intentionally
-  left unchanged for this trial.
 - The original Longbridge-specific tests still target the unused upstream
   modules; the new boundary has no equivalent test suite yet.
+- Host-level naming (binary name, installer, CI, plugin id
+  `com.longbridge.desktop-lite`) and upstream GitHub attribution are still
+  inherited; a host rebuild/packaging pass is needed before this is a fully
+  renamed distribution. The app icon and Linux desktop entry sources have
+  already been switched to 国信财富（海南）.

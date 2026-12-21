@@ -30,7 +30,7 @@ actions!(
 
 fn main() {
     let app_root = application_dir().unwrap_or_else(|error| {
-        eprintln!("Longbridge Lite cannot find its application resources: {error}");
+        eprintln!("国信财富（海南） cannot find its application resources: {error}");
         std::process::exit(1);
     });
     if std::env::args_os().any(|argument| argument == "--check-resources") {
@@ -163,7 +163,7 @@ fn main() {
                 }
                 root
             })
-            .expect("failed to open Longbridge window");
+            .expect("failed to open 国信财富（海南） window");
         });
 }
 
@@ -293,8 +293,8 @@ fn install_quit(cx: &mut App) {
     if cfg!(target_os = "macos") {
         cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
         cx.set_menus(vec![Menu {
-            name: "Longbridge".into(),
-            items: vec![MenuItem::action("Quit Longbridge", Quit)],
+            name: "国信财富（海南）".into(),
+            items: vec![MenuItem::action("Quit 国信财富（海南）", Quit)],
             disabled: false,
         }]);
     } else {

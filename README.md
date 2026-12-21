@@ -1,254 +1,148 @@
-# Longbridge Lite — Special for Omarchy
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="app/assets/guosen-logo-dark.png">
+  <img src="app/assets/guosen-logo-light.png" alt="国信财富（海南）" width="420">
+</picture>
 
-Longbridge Lite is a market-reading Longbridge desktop client made especially for
-[Omarchy](https://omarchy.org/). It follows Omarchy's current system theme,
-uses the system font, and adopts Omarchy-native spacing and keyboard
-conventions. It is also an architecture example showing how a JavaScript
-application can run as a native GPUI desktop program through
-[GPUI Shell](https://gpui-kit.com/shell/).
+# 国信财富（海南）桌面客户端
 
-The active palette is read from Omarchy's materialized theme state at
-`~/.local/state/omarchy/current/theme/colors.toml`, and the spacing, type and
-control scales from `shell.toml` beside it. Switching the Omarchy theme updates
-Longbridge Lite automatically; the application does not inspect
-`/etc/os-release` or bundle its own font.
+这是一个基于 [Longbridge Lite](https://github.com/longbridge/longbridge-lite) 的 fork。
+它保留原项目的原生 GPUI 窗口、Omarchy 主题、自选、图表、持仓和委托界面，只把账户与行情的数据边界换成了 ctrade：
 
-The interface is built from [Omarchy UI](https://github.com/huacnlee/omarchy-ui),
-declared as a Git dependency in `app/gpui-shell.json` and resolved by gpui-shell
-before the application starts. Everything generic — a button, a badge, a panel,
-a table's header, a reading, a key cap — is one of its classes; what stays in
-this repository is what only a market terminal knows.
+- **账户与委托**：ctrade cli-server（默认 `http://172.20.2.4:8866`）
+- **行情**：szmd（同一台主机的 `8867`）
+- **登录**：应用窗口内填写柜台、客户代码和交易密码
+- **自选**：与 ctrade CLI 共用的 `~/.ctrade/watchlist.json`
 
-## Install
+本仓库不包含 ctrade 服务端本身，也不会修改 ctrade 的生产数据。
 
-Install the latest macOS or Linux release without administrator privileges:
+## 当前功能
 
-```sh
-curl -fsSL https://github.com/longbridge/longbridge-lite/raw/refs/heads/main/install.sh | sh
-```
+- KCBP / ATP 柜台窗口登录，token 保存在窗口的 localStorage 中，重启后可直接恢复会话
+- 自选列表增删，读写 `~/.ctrade/watchlist.json`
+- A 股实时报价、五档盘口、逐笔、分时与 K 线
+- 持仓、资金、当日委托和历史委托
+- 委托预览、提交和撤单已映射到 ctrade 规范接口
+- Omarchy 跟随系统主题、深浅色切换、原有键盘导航和快捷键
+- 保留 Longbridge Lite 的可调整分栏、虚拟列表和 GPUI Shell 渲染层
 
-On Linux the installer adds Longbridge Lite to the desktop application menu
-and links `longbridge-lite` into `~/.local/bin`. It requires x86_64 glibc 2.35
-or newer. On macOS it installs `Longbridge Lite.app` into `~/Applications` and
-supports Apple Silicon. These builds are not signed with an Apple
-Developer ID and are not notarized. If macOS blocks the first launch, explicitly
-remove the downloaded-file quarantine attribute after installation:
+## 运行
+
+本 fork 目前还没有生成自己的 release 安装包。可以用本仓库的 Rust host 构建，也可以使用已安装的 Longbridge Lite host，把 app 目录指向本仓库：
 
 ```sh
-xattr -dr com.apple.quarantine "$HOME/Applications/Longbridge Lite.app"
-open "$HOME/Applications/Longbridge Lite.app"
+# 方式一：从本仓库构建 host 和 app
+cargo run
+
+# 方式二：使用已安装的 Longbridge Lite host，加载本仓库 app
+LONGBRIDGE_LITE_APP_DIR="$PWD/app" longbridge-lite
 ```
 
-Only run this for a package downloaded from the official
-`longbridge/longbridge-lite` GitHub Releases page and verified by the installer.
+当前用的官方 Longbridge Lite v0.6.0 host 不支持 manifest 的 `${homeDir}` 占位符和 `os.homedir()`，所以本轮路径直接写成 `/home/claude/.ctrade`。在没有这个限制的环境里，应改为 `~/.ctrade`。
+Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
 
-On Windows x86_64, run in PowerShell:
+登录时显示的服务地址来自 `~/.ctrade/server`。文件不存在时回退到 `http://172.20.2.4:8866`；行情地址由这个地址的端口从 `8866` 换成 `8867` 得到。
 
-```powershell
-irm https://github.com/longbridge/longbridge-lite/raw/refs/heads/main/install.ps1 | iex
-```
+## 数据与接口
 
-The PowerShell installer uses `%LOCALAPPDATA%\longbridge-lite`, creates a Start
-Menu shortcut, and adds its `bin` directory to the user PATH. To select a
-version or uninstall, invoke the downloaded script with `-Version 0.2.0` or
-`-Uninstall`. Portable `.tar.gz` and `.zip` packages and `SHA256SUMS` are also
-available on each GitHub Release.
+| 功能 | 当前实现 |
+| --- | --- |
+| 登录 | `POST /api/v1/auth/login`（KCBP / ATP），token key `ctrade.session.v1`；无 refresh token，退出时尽力调用 `/api/v1/auth/logout` |
+| 资金 | `GET /api/v1/balances` |
+| 持仓 | `GET /api/v1/positions`，界面只显示 `qty > 0` 的行 |
+| 汇率 | 固定 `CNY→USD = 0.139`，只用于总资产和购买力的 USD 展示 |
+| 自选 | 读 `~/.ctrade/watchlist.json`，规范分组 id 为 `1`、名称为 `自选`；增删通过 `/v1/watchlist/groups` 适配 |
+| 委托读取 | `GET /api/v1/orders?limit=500`，按本地日期拆分为 today / history |
+| 下单 | 先 `POST /api/v1/orders/preview`，再 `POST /api/v1/orders` |
+| 撤单 | `POST /api/v1/orders/{id}/cancel` |
+| 改单 | ctrade 规范接口暂没有对应能力，界面返回“不支持改单” |
+| 报价 | szmd `GET /quotes?codes=...`，80 个代码一批，约 2 秒轮询 |
+| 图表 | szmd `/kline`；详情盘口与逐笔读取 `/ticks`、`/quotes` |
+| 委托推送 | 3 秒轮询规范委托列表，而不是 Longbridge WebSocket |
 
-- [Longbridge OpenAPI](https://open.longbridge.com/)
-- [gpui-kit](https://github.com/longbridge/gpui-kit)
+交易写入路径已经接入，但本轮没有实际提交真实订单或做撤单回归测试；改单不支持。下单前请自行确认 cli-server、柜台和风险控制状态。
 
-<img width="1232" height="872" alt="image" src="https://github.com/user-attachments/assets/2f79d6ac-0376-4321-afbf-807aca713a6f" />
-
-<img width="1232" height="872" alt="image" src="https://github.com/user-attachments/assets/1d5ab110-e9a4-40a3-8fc3-89225a8cc398" />
-
-<img width="1232" height="872" alt="image" src="https://github.com/user-attachments/assets/b34f0f78-08dd-4513-b017-f17858e26c19" />
-
-<img width="1232" height="872" alt="image" src="https://github.com/user-attachments/assets/1949613e-8090-45c0-8aa0-be378401cfb9" />
-
-
-## Architecture
+## 架构
 
 ```text
-Rust host (`src/main.rs`)
-├── initializes GPUI and gpui-shell
-├── installs application palettes and filesystem assets
-├── grants the plugin's capability policy
-└── mounts the JavaScript view into a native GPUI window
-                         │
-                         ▼
-gpui-shell runtime (`../gpui-kit/crates/shell`)
-├── executes ES modules in QuickJS
-├── records declarative element descriptions
-├── materializes descriptions as native GPUI elements
-├── owns native events, timers, storage, HTTP and WebSocket bridges
-└── rebuilds the application snapshot during development hot reload
-                         │
-                         ▼
-JavaScript application (`app/`)
-├── OAuth and token lifecycle
-├── Longbridge HTTP and WebSocket protocols
-├── market and portfolio state, and the watchlist's own edits
-└── theme-aware native UI composition
-                         │
-                         ▼
-Longbridge OpenAPI
-├── OAuth 2 device authorization and authenticated HTTP APIs
-└── binary protobuf quote stream over WebSocket
+ctrade cli-server + szmd
+        │ HTTP
+        ▼
+JavaScript app（QuickJS，app/）
+├── ctrade_auth.js             窗口登录和本地会话
+├── ctrade_http.js             自选、资金、持仓、委托 HTTP 适配
+├── ctrade_market.js           szmd 报价、K 线、逐笔和搜索
+├── ctrade_stream.js           轮询行情/详情流，保持原 stream 接口
+├── ctrade_trade_stream.js     轮询委托变化，保持原 trade stream 接口
+└── main.js / ui.js / 图表    继承的界面和交互
+        │ declarative snapshot
+        ▼
+gpui-shell runtime（gpui-kit）
+├── QuickJS ES modules、timers、storage、HTTP bridge
+└── GPUI 原生元素和事件
+        │
+        ▼
+Rust host（src/main.rs）
+└── 创建 GPUI 窗口并加载 app/ 资源
 ```
 
-### Host boundary
+`src/main.rs` 仍然只负责 host：选择 app 根目录、配置资源、创建 `ShellRuntime`、读取 manifest 权限并打开窗口。产品状态和界面留在 JavaScript。渲染快照、GPUI 元素、字体和主题仍是 Longbridge Lite 的原有实现。
 
-The Rust executable is deliberately small. It selects the application root,
-configures assets, creates `ShellRuntime`, loads the
-plugin, and opens `ShellRoot`. Native concerns stay in the host; product state
-and rendering stay in JavaScript.
+## 目录与模块
 
-The host depends on `gpui-shell` and `gpui-kit` from the `main` branch of
-[gpui-kit](https://github.com/longbridge/gpui-kit). The lockfile
-pins the exact merged revision used by each release. `gpui-shell` exposes a
-constrained ES-module API — one module per crate that provides the capability,
-so `"gpui-kit"` holds GPUI's own elements and what the runtime adds,
-`"gpui-base"` holds base's layout helpers, components and theme, and
-`"gpui-fps"` holds its performance overlay. The application never imports Rust implementation details.
+| 路径 | 职责 |
+| --- | --- |
+| `src/main.rs` | 原生 host、资源加载、窗口与权限 |
+| `app/main.js` | 视图生命周期、登录、选择、委托操作和组合 |
+| `app/ctrade_auth.js` | 窗口登录、token 存储、服务地址 |
+| `app/ctrade_http.js` | cli-server HTTP 适配：自选、资金、持仓、委托、下单、撤单 |
+| `app/ctrade_market.js` | szmd HTTP 适配和报价/图表字段转换 |
+| `app/ctrade_stream.js` | 兼容原 quote stream 接口的轮询实现 |
+| `app/ctrade_trade_stream.js` | 兼容原 trade stream 接口的委托轮询 |
+| `app/ctrade_orders.js` | 规范委托状态到界面订单状态的映射 |
+| `app/ui.js` | 原有产品界面组件 |
+| `app/price_chart_view.js` | 原有图表视图 |
+| `app/chart_modes.js`、`app/chart_mode_preference.js` | 图表周期和数据整理；默认周期为 Intraday |
+| `app/market.js`、`app/orders.js`、`app/trade.js` | 纯状态归并、排序和表单校验 |
+| `app/auth.js`、`app/http.js`、`app/quote_stream.js`、`app/trade_stream.js` | 上游 OAuth / WebSocket 实现，当前不再被 `main.js` 导入 |
+| `app/assets/guosen-*.png` | 当前品牌 logo 和深色版本 |
 
-### Render boundary
+## 已知限制
 
-JavaScript `View.render()` does not directly retain native elements. It records
-an immutable element description in QuickJS. Rust materializes that snapshot
-into GPUI elements and can repaint it without re-entering the VM. State-changing
-callbacks update the JavaScript view and explicitly notify the host to build a
-new snapshot.
+- 当前官方 Longbridge Lite v0.6.0 host 不支持 `${homeDir}` / `os.homedir()`，路径写死为 `/home/claude/.ctrade`；换成新 host 后需要改 manifest 和 `ctrade_auth.js`、`ctrade_http.js`。
+- szmd 目前只有当日分钟数据。默认图表为 Intraday；5D/1D 等历史周期仍可选择，但只能显示当日已有切片，不会伪造历史。
+- 持仓按 `qty > 0` 过滤；港股等非 A 股持仓和北交所行情不在当前行情源支持范围内。
+- szmd ticks 在收盘后可能为空；盘口和其他行情仍会刷新。
+- 改单没有规范接口对应实现。
+- host 二进制名、安装脚本、CI、`PLUGIN_ID`（`com.longbridge.desktop-lite`）和部分上游内部标识仍是 Longbridge Lite 的命名；应用内标题、登录页、README、应用 logo 和应用图标源文件已经切换。
+- 上游 OAuth/Longbridge 模块仍留在仓库中但未使用；上游 Rust 测试仍按旧 OAuth/WebSocket 边界和旧 logo 断言，尚未完整迁移到 ctrade 边界。
+- 下单和撤单都已映射到规范接口，但本轮没有做真实委托/撤单回归；改单显式拒绝。
 
-Theme values cross the same boundary as semantic tokens. Icon SVGs use the
-theme-tinted mask path, while brand artwork uses the full-color image path.
-Scrollbars and other behavior primitives read the palette projected into
-`gpui_base`.
+## 快捷键
 
-### Data boundary
+Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打开应用内快捷键说明。
 
-The application talks directly to [Longbridge OpenAPI](https://open.longbridge.com/):
+| 快捷键 | 动作 |
+| --- | --- |
+| `ctrl-1` / `ctrl-2` / `ctrl-3` | Watchlist / Portfolio / Orders |
+| `ctrl-k` | 打开快捷键帮助 |
+| `ctrl-r` | 重新连接 |
+| `ctrl-t` | 切换深色/浅色主题 |
+| `ctrl-shift-f` | 全屏 |
+| `up` / `k` | 上一行 |
+| `down` / `j` | 下一行 |
+| `home` / `g g` | 第一行 |
+| `end` / `shift-g` | 最后一行 |
+| `enter` / `o` | 打开当前行的主视图 |
+| `escape` | 关闭当前浮层 |
 
-1. OAuth device authorization obtains and durably stores rotating tokens.
-2. Authenticated HTTP loads Watchlist, account, holdings, and order snapshots,
-   and is the one boundary that writes: a watchlist group's securities.
-3. A WebSocket session authenticates with an OTP, subscribes to quote pushes,
-   and requests the initial quote snapshot.
-4. Partial protobuf pushes are folded onto the snapshot using sequence and
-   timestamp ordering.
-5. Market groups are ordered by session (`Trading`, then `Pre`, then other),
-   followed by `US → HK → CN → SG`. Items inside each market retain their
-   original Watchlist API order.
+## 验证状态
 
-The plugin manifest grants only the required Longbridge network origins. No
-process execution or trading mutation API is exposed to the JavaScript layer.
+本轮在 Xvfb 中实际验证了：窗口登录、重启恢复会话、退出登录、自选读取和新增、报价与五档、分时图、持仓、当日委托、加自选后图表/详情刷新，以及登录页和主界面的浅色/深色 logo 显示。
 
-### Application modules
+`cargo test --locked` 仍主要覆盖上游的 OAuth/WebSocket 数据边界和旧 logo 断言；新的 ctrade 边界目前没有等价自动化测试。因此不要把这个 fork 的测试状态当作 ctrade 接口的完整回归。
 
-| Path                  | Responsibility                                             |
-| --------------------- | ---------------------------------------------------------- |
-| `src/main.rs`         | Native host, palette/assets, plugin mount, debug watcher   |
-| `app/main.js`         | View lifecycle and composition                             |
-| `app/auth.js`         | OAuth device flow and token rotation                       |
-| `app/http.js`         | Authenticated HTTP boundary                                |
-| `app/protocol.js`     | Binary frame and protobuf codecs                           |
-| `app/quote_stream.js` | WebSocket lifecycle, heartbeat, snapshot and reconnect     |
-| `app/market.js`       | Pure Watchlist normalization, quote reduction and ordering |
-| `app/watchlist_edit.js` | Pure group selection and typed-symbol rules              |
-| `app/orders.js`       | Pure order normalization, statuses and history window      |
-| `app/ui.js`           | This terminal's presentation, composed from Omarchy UI      |
-| `app/style.js`        | The one spacing, type and control scale the window is drawn on |
-| `app/palette.js`      | The colors the semantic token set cannot carry: direction and feed health |
+## 许可证与上游
 
-The application changes exactly one thing about an account: which securities it
-watches. `PUT /v1/watchlist/groups` is the only write the HTTP boundary can
-make — adding a typed symbol, and removing one from a row's context menu — and `app/http.js` refuses any other path or method. Orders reads
-`/v1/trade/order/today` and `/v1/trade/order/history` and nothing else in the
-trade API: there is no way to submit, change or withdraw an order.
+本项目基于 [Longbridge Lite](https://github.com/longbridge/longbridge-lite)（Apache-2.0）修改，保留原许可证和版权声明。窗口和渲染层依赖 [gpui-kit](https://github.com/longbridge/gpui-kit) / GPUI Shell；界面组件来自 [Omarchy UI](https://github.com/huacnlee/omarchy-ui)。
 
-### Script surface under exercise
-
-The repository is a demonstration, so the second job of every screen is to put
-a piece of the `gpui-shell` script API on it. Where a binding had no home in a
-market terminal it is not used; where the terminal already had the problem the
-binding solves, it is what solves it.
-
-| Script API                                                   | Where it is on screen                                                                 |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `cx.bind_keys`, `key_context`, `on_action`                   | `KEY_BINDINGS` in `app/main.js`, answered on the workspace root                       |
-| `window.dispatch_action`                                     | The session menu, so an item and a chord reach one handler                            |
-| `on_key_down` / `on_key_up`, `KeyEvent`                      | The footer's key readout, filled while the chord is down                              |
-| `on_mouse_down` / `on_mouse_up`                              | A right press over the Watchlist opens the selected instrument's menu                 |
-| `on_mouse_down_out`                                          | Dismisses the chart's date picker, which is the script's own surface                  |
-| `on_scroll_wheel`                                            | A wheel over the price chart walks its window a day at a time                         |
-| `cx.stop_propagation` / `cx.propagate`                       | The copy stops at the pane; `escape` carries on when nothing is open                  |
-| `Avatar` + `AvatarImage` / `AvatarFallback`                  | The session menu's mark, and the Watchlist rows' market badges                        |
-| `Accordion` and its four parts, `aria_level`, `keep_mounted` | The readings Quote Details folds away until they are asked for                        |
-| `Pagination`, `pagination_items`                             | The Holdings panel, eight positions to a page                                         |
-| `CalendarState`                                              | The month behind the price chart's date picker                                        |
-| `window.viewport_size`                                       | Stacks the two panes in a short window, which a resizable group cannot do by wrapping |
-| Every other `Window` read and command                        | The diagnostics popover in the footer's right corner                                  |
-
-Linux and Windows use `ctrl` for application commands; macOS uses the
-corresponding `cmd` chords. `Super` remains available to Omarchy and the window
-manager. Press `ctrl-k` (or `cmd-k`) to open the in-app shortcut reference.
-
-| Chord                            | Action                                                             |
-| -------------------------------- | ------------------------------------------------------------------ |
-| `ctrl-1` / `ctrl-2` / `ctrl-3`   | `workspace::watchlist` / `workspace::portfolio` / `workspace::orders` |
-| `ctrl-k`              | Open keyboard shortcut help                                        |
-| `ctrl-r`              | `workspace::reconnect`                                             |
-| `ctrl-t`              | `workspace::toggle-theme`                                          |
-| `ctrl-shift-f`        | `workspace::toggle-fullscreen`                                     |
-| `up` / `k`            | Select the previous visible row                                    |
-| `down` / `j`          | Select the next visible row                                        |
-| `home` / `g g`        | Select the first visible row                                       |
-| `end` / `shift-g`     | Select the last visible row                                        |
-| `enter` / `o`         | Open the selected row's primary view                               |
-| `escape`              | `workspace::dismiss`, handed back when there is nothing to dismiss |
-
-Keyboard row navigation scrolls only as needed to reveal the selected virtualized item;
-Home and End move the list to its corresponding boundary.
-
-## Uninstall
-
-Uninstall while preserving user data:
-
-```sh
-curl -fsSL https://github.com/longbridge/longbridge-lite/raw/refs/heads/main/install.sh | sh -s -- --uninstall
-```
-
-## Run
-
-Register an OAuth public client once and set its fixed `CLIENT_ID` in
-`app/auth.js`. A public client must not contain a client secret.
-
-```sh
-cargo run
-```
-
-In debug builds, changes under `app/` are reloaded into the existing window.
-The runtime also refreshes the ignored `app/gpui.d.ts` declaration file from
-the API it actually exposes.
-
-## Verify
-
-```sh
-cargo test --locked
-cargo build --locked --release
-```
-
-The tests execute application modules through the same QuickJS runtime used by
-the desktop host. They cover protocol codecs, stream lifecycle, market-state
-reduction, ordering invariants, capability policy, and native GPUI
-materialization.
-
-The keyboard-only acceptance probes are in `tests/app_vectors.rs`; run them on
-their own with `cargo test --test app_vectors --locked`. They dispatch real
-keystrokes through a GPUI window and cover shortcut help, page switching,
-collection navigation and activation, row actions, Tab traversal, and text
-input isolation.
-
-The surfaces in the table above are covered behaviorally rather than by
-inspection: a chord is delivered to a real window and the page changes, a right
-press lands and the clipboard holds the symbol, the window is resized and the
-panes stack, an action is dispatched and reaches the handler a chord would.
+本 fork：[R3habDroid/longbridge-lite](https://github.com/R3habDroid/longbridge-lite)

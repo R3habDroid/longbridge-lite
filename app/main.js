@@ -1,7 +1,8 @@
-// A standalone, read-only Longbridge desktop client. OAuth uses direct HTTP,
-// quotes use the documented WebSocket protocol, and no trading API is exposed.
+// A 国信财富（海南）desktop client adapted from Longbridge Lite. The window,
+// chart and table layers are inherited; the account and market boundary is
+// ctrade (cli-server + szmd).
 
-import { View, div, svg } from "gpui-kit";
+import { View, div, image } from "gpui-kit";
 import { holdContext } from "./context.js";
 import {
   CalendarState,
@@ -103,7 +104,6 @@ import {
   changeTone,
   setOmarchyAvatarColors,
   setOmarchyMarketColors,
-  statusColors,
 } from "./palette.js";
 import {
   action,
@@ -2275,7 +2275,7 @@ export default class LongbridgeApp extends View {
         });
         await this.refreshWatchlist();
         if (!this.instruments.some((instrument) => instrument.symbol === symbol)) {
-          throw new Error(`Longbridge did not add ${symbol}. Check the symbol.`);
+          throw new Error(`Could not add ${symbol}. Check the symbol.`);
         }
         await this.stream?.watchSymbols([symbol]);
         this.symbolInput.set_value("");
@@ -2322,7 +2322,7 @@ export default class LongbridgeApp extends View {
         }
         await this.refreshWatchlist();
         if (this.instruments.some((instrument) => instrument.symbol === symbol)) {
-          throw new Error(`Longbridge is still watching ${symbol}.`);
+          throw new Error(`The watchlist still contains ${symbol}.`);
         }
         // A holding is streamed for the Portfolio page whether or not the
         // watchlist names it, so only a symbol nothing else needs is dropped.
@@ -3367,7 +3367,7 @@ export default class LongbridgeApp extends View {
                 // The performance overlay is anchored in *this* box rather than
                 // in the window, which is what keeps it off the footer. Anchored
                 // to the window it sat in the bottom-left corner, on top of
-                // "Read only · Trading disabled"; anchored here it stops where
+                // the footer's brand line; anchored here it stops where
                 // the workspace stops, which is the row above.
                 v_flex()
                   .relative()
@@ -3440,7 +3440,6 @@ export default class LongbridgeApp extends View {
    * @param {import("gpui-base").Theme} tokens
    */
   titleBar(tokens) {
-    const status = statusColors(tokens);
     return (
       h_flex()
         .id("window-title-bar")
@@ -3478,25 +3477,21 @@ export default class LongbridgeApp extends View {
             .child(
               div()
                 .relative()
-                .w(20)
+                .w(33)
                 .h(20)
                 .flex_none()
-                .accessibility_label("Longbridge")
+                .accessibility_label("国信财富（海南）")
                 .child(
-                  svg("assets/logo-foreground.svg")
-                    .absolute()
-                    .inset_0()
-                    .text_color(tokens.foreground),
-                )
-                .child(
-                  svg("assets/logo-info-cyan.svg").absolute().inset_0().text_color(status.info),
-                )
-                .child(
-                  svg("assets/logo-warning.svg").absolute().inset_0().text_color(status.warning),
-                )
-                .child(svg("assets/logo-danger.svg").absolute().inset_0().text_color(status.down)),
+                  image(
+                    tokens.appearance === "dark"
+                      ? "assets/guosen-mark-dark.png"
+                      : "assets/guosen-mark-light.png",
+                  )
+                    .w(33)
+                    .h(20),
+                ),
             )
-            .child(label(tokens, "Longbridge", "subtitle").font_weight(700)),
+            .child(label(tokens, "国信财富（海南）", "subtitle").font_weight(700)),
         )
         // The switch is only a switch once there is something to switch between,
         // and both pages need a session.
@@ -4514,7 +4509,7 @@ export default class LongbridgeApp extends View {
               : emptyPanel(
                   tokens,
                   "Watchlist is empty",
-                  "Add a security with the + beside the filter, or in Longbridge.",
+                  "Add a security with the + beside the filter, or with the ctrade CLI.",
                 ),
             2,
             undefined,
@@ -4699,15 +4694,9 @@ export default class LongbridgeApp extends View {
           )
           .child(rule(tokens))
           .child(
-            menuItem(tokens, "user-menu-longbridge", "Longbridge website", (_event, cx) => {
+            menuItem(tokens, "user-menu-github", "Source on GitHub", (_event, cx) => {
               close(cx);
-              cx.open_url("https://longbridge.com");
-            }),
-          )
-          .child(
-            menuItem(tokens, "user-menu-github", "GitHub", (_event, cx) => {
-              close(cx);
-              cx.open_url("https://github.com/longbridge/longbridge-lite");
+              cx.open_url("https://github.com/R3habDroid/longbridge-lite");
             }),
           )
           .child(rule(tokens))
@@ -4919,7 +4908,7 @@ export default class LongbridgeApp extends View {
           : emptyPanel(
               tokens,
               "Watchlist is empty",
-              "Add securities in Longbridge, then reconnect to refresh this read-only view.",
+              "Add securities with the + button, then reconnect to refresh this view.",
             ),
       );
   }
@@ -5214,10 +5203,10 @@ export default class LongbridgeApp extends View {
                   : emptyPanel(
                       tokens,
                       "No account snapshot",
-                      "Waiting for Longbridge account assets.",
+                      "Waiting for account assets.",
                     ),
                 null,
-                { note: account ? `Risk level ${account.risk}` : "Read only" },
+                { note: account ? `Risk level ${account.risk}` : "Unavailable" },
               )
                 .flex_basis(0)
                 .flex_grow(4)
@@ -5579,7 +5568,7 @@ export default class LongbridgeApp extends View {
   ordersEmpty(tokens, empty) {
     const state = this.ordersState;
     if (state.status === "loading") {
-      return emptyPanel(tokens, "Loading orders", "Reading this account's orders from Longbridge.");
+      return emptyPanel(tokens, "Loading orders", "Reading this account's orders from the broker.");
     }
     if (state.status === "error") {
       return emptyPanel(tokens, "Orders unavailable", state.error);
@@ -5663,35 +5652,35 @@ export default class LongbridgeApp extends View {
    * @param {import("gpui-base").Theme} tokens
    */
   authPanel(tokens) {
-    const status = statusColors(tokens);
     const server = this.loginServer || "读取服务地址中...";
 
-    // The chrome carries the identity -- the header above this is showing the
-    // mark, the name and the tagline, and the footer is already saying the
-    // terminal is read-only. So the card carries the task and nothing else;
-    // repeating any of it here would be three of everything on one screen.
+    // The chrome carries the identity -- the header above shows the mark and
+    // the name, and the footer carries the brand line. So the card carries the
+    // task and nothing else; repeating any of it here would be three of
+    // everything on one screen.
     return panel(tokens)
       .p(tokens.spacing.xl)
       .gap(tokens.spacing.lg)
       .child(
-        div()
-          .relative()
-          .self_center()
-          .w(40)
-          .h(40)
-          .accessibility_label("Longbridge")
+        h_flex()
+          .w_full()
+          .justify_center()
+          .accessibility_label("国信财富（海南）")
           .child(
-            svg("assets/logo-foreground.svg").absolute().inset_0().text_color(tokens.foreground),
-          )
-          .child(svg("assets/logo-info-cyan.svg").absolute().inset_0().text_color(status.info))
-          .child(svg("assets/logo-warning.svg").absolute().inset_0().text_color(status.warning))
-          .child(svg("assets/logo-danger.svg").absolute().inset_0().text_color(status.down)),
+            image(
+              tokens.appearance === "dark"
+                ? "assets/guosen-logo-dark.png"
+                : "assets/guosen-logo-light.png",
+            )
+              .w(320)
+              .h(56),
+          ),
       )
       .child(
         v_flex()
           .items_center()
           .gap(tokens.spacing.xs)
-          .child(label(tokens, "登录 CTrade", "title").font_weight(700))
+          .child(label(tokens, "登录", "title").font_weight(700))
           .child(muted(tokens, "使用柜台客户号和交易密码登录")),
       )
       .child(
@@ -5743,10 +5732,10 @@ export default class LongbridgeApp extends View {
   deviceCode(tokens, device) {
     return v_flex()
       .gap(tokens.spacing.sm)
-      .child(step(tokens, 1, "Longbridge is open in your browser"))
+      .child(step(tokens, 1, "The sign-in page is open in your browser"))
       .child(step(tokens, 2, "Enter this code"))
       .child(deviceCodeBox(tokens, device.userCode || "--"))
-      .child(step(tokens, 3, "Approve the request in Longbridge"))
+      .child(step(tokens, 3, "Approve the request in the browser"))
       .child(
         h_flex()
           .gap(tokens.spacing.sm)
@@ -5793,7 +5782,7 @@ export default class LongbridgeApp extends View {
         h_flex()
           .items_center()
           .justify_between()
-          .child(muted(tokens, "Read only · Trading disabled"))
+          .child(muted(tokens, "国信财富（海南）"))
           .child(this.windowReadout(tokens))
           .child(
             h_flex()

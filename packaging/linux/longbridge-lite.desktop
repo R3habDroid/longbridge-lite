@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Longbridge Lite
-Comment=A lightweight native Longbridge market workspace
+Name=国信财富（海南）
+Comment=国信财富（海南）桌面行情终端
 Exec=longbridge-lite
 Icon=longbridge-lite
 Terminal=false
