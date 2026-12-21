@@ -68,3 +68,6 @@ On WSL the Linux host needs `libxkbcommon-x11-0` and `libxcb-xkb1`.
 - The binary, installers, CI artifact names and plugin id
   (`com.guosenwealth.desktop`) are now guosen-wealth / 国信财富（海南）; the
   GitHub repository itself remains `R3habDroid/longbridge-lite`.
+- The v0.7.0 Windows x86_64 package was built and smoke-checked by GitHub
+  Actions (`--check-resources` and installer parsing). The Windows UI itself
+  still needs an interactive pass on a real Windows desktop.

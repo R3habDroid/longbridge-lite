@@ -27,6 +27,8 @@
 
 ## 安装
 
+当前发行版：[v0.7.0](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.0)
+
 Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 
 ```powershell
@@ -129,6 +131,7 @@ Rust host（src/main.rs）
 - 二进制名、安装脚本、CI 产物名和 `PLUGIN_ID`（`com.guosenwealth.desktop`）已经切换到 guosen-wealth / 国信财富；GitHub 仓库地址仍沿用 fork `R3habDroid/longbridge-lite`。部分上游类型名、注释和旧测试仍保留 Longbridge 字样。
 - 上游 OAuth/Longbridge 模块仍留在仓库中但未使用；上游 Rust 测试仍按旧 OAuth/WebSocket 边界和旧 logo 断言，尚未完整迁移到 ctrade 边界。
 - 下单和撤单都已映射到规范接口，但本轮没有做真实委托/撤单回归；改单显式拒绝。
+- Windows 版目前通过了 GitHub Actions 构建、安装脚本解析和 `--check-resources`；还没有在真实 Windows 桌面会话里做交互式 UI 回归。
 
 ## 快捷键
 
@@ -150,7 +153,10 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
-本轮在 Xvfb 中实际验证了：窗口登录、重启恢复会话、退出登录、自选读取和新增、报价与五档、分时图、持仓、当日委托、加自选后图表/详情刷新，以及登录页和主界面的浅色/深色 logo 显示。
+- `v0.7.0` 的 Linux x86_64 构建产物已用新的 gpui-shell 0.8.1 host 在 Xvfb 中启动，验证了 `os.homedir()`/`${homeDir}` 路径、窗口登录、`.ctrade/watchlist.json` 读取、自选、报价和五档显示；登录页和主界面品牌显示正常。
+- Windows x86_64 产物已由 GitHub Actions 构建成功（PE32+，包含 `guosen-wealth.exe`、新图标和 `${homeDir}` manifest）；Windows runner 上通过了 `install.ps1` 解析和 `--check-resources` smoke。
+- macOS arm64 同样由 CI 构建成功；本轮没有 macOS 实机交互验证。
+- 此前的试运行还覆盖了重启恢复会话、退出登录、自选新增、持仓、当日委托、图表和加自选后的详情刷新；这些交互尚未在 Windows 实机上重复。
 
 `cargo test --locked` 仍主要覆盖上游的 OAuth/WebSocket 数据边界和旧 logo 断言；新的 ctrade 边界目前没有等价自动化测试。因此不要把这个 fork 的测试状态当作 ctrade 接口的完整回归。
 
