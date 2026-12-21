@@ -9,13 +9,14 @@
   },
   "capabilities": {
     "fs": {
-      "read": ["${pluginDir}"]
+      "read": ["${pluginDir}", "/home/claude/.ctrade"],
+      "write": ["/home/claude/.ctrade"]
     },
     "network": {
       "hosts": [
-        "openapi.longbridge.com",
-        "openapi-quote.longbridge.com",
-        "openapi-trade.longbridge.com"
+        "172.20.2.4",
+        "127.0.0.1",
+        "localhost"
       ]
     },
     "storage": true,

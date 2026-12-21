@@ -23,14 +23,8 @@ import {
 import { fps_monitor } from "gpui-fps";
 import { readFile } from "fs/promises";
 import { exit, platform } from "process";
-import {
-  accessToken,
-  beginDeviceAuthorization,
-  clearTokens,
-  loadTokens,
-  pollDeviceAuthorization,
-} from "./auth.js";
-import { TRADE_ORDER_PATH, del, get, post, put } from "./http.js";
+import { accessToken, clearTokens, defaultServer, loadTokens, login } from "./ctrade_auth.js";
+import { TRADE_ORDER_PATH, del, get, post, put } from "./ctrade_http.js";
 import {
   applyQuotes,
   filterRows,
@@ -39,8 +33,8 @@ import {
   streamStatusSummary,
   watchlistInstruments,
 } from "./market.js";
-import { createQuoteStream } from "./quote_stream.js";
-import { createTradeStream } from "./trade_stream.js";
+import { createQuoteStream } from "./ctrade_stream.js";
+import { createTradeStream } from "./ctrade_trade_stream.js";
 import { compactFiveDaySeries, prepareFiveDaySeries } from "./chart.js";
 import {
   CHART_MODES,
@@ -629,6 +623,8 @@ export default class LongbridgeApp extends View {
     /** @type {LongbridgePage} */
     this.page = "watchlist";
     this.hasStoredTokens = Boolean(storedTokens());
+    this.loginPending = false;
+    this.loginServer = "";
     this.status = { state: this.hasStoredTokens ? "saved session" : "offline" };
     this.authorization = null;
     this.authorizationGeneration = 0;
@@ -672,6 +668,7 @@ export default class LongbridgeApp extends View {
     this.fpsVisible = loadFpsVisible();
     this.candleCache = new Map();
     this.chartState = { symbol: null, state: "idle" };
+    this.chartLoadPending = false;
     this.chartGeneration = 0;
     this.chartThemeRevision = 0;
     this.initChartModeState();
@@ -684,7 +681,19 @@ export default class LongbridgeApp extends View {
       this.syncSystemTheme(cx);
       this.lastTick = Date.now();
       this.quotes = sortLikeTerminal(this.quotes, this.lastTick);
+      if (this.chartLoadPending) {
+        this.chartLoadPending = false;
+        this.loadSelectedChart(cx);
+      }
       this.redraw(cx);
+    });
+    cx.spawn(async (cx) => {
+      try {
+        this.loginServer = await defaultServer();
+        this.redraw(cx);
+      } catch (_) {
+        // The login form still works; it reports a server error if empty.
+      }
     });
     if (this.hasStoredTokens) this.resume(cx);
   }
@@ -1217,6 +1226,15 @@ export default class LongbridgeApp extends View {
     this.todayOrdersQuery = "";
     this.historyOrdersQuery = "";
     this.symbolQuery = "";
+    // Login fields are retained text state like every other input: the host
+    // requires InputState.new() to run outside render, and the widget itself
+    // draws its own value.
+    this.loginBroker = this.loginBroker || "kcbp";
+    this.loginId = InputState.new({ placeholder: "客户代码" });
+    this.loginPassword = InputState.new({ placeholder: "交易密码" });
+    this.loginPassword.set_masked(true);
+    this.loginId.on("submit", (_event, cx) => this.signIn(cx));
+    this.loginPassword.on("submit", (_event, cx) => this.signIn(cx));
     /** The add-a-security surface, and the row menu, are the view's own. */
     this.addSymbolOpen = false;
     this.addSymbolPending = false;
@@ -1410,42 +1428,37 @@ export default class LongbridgeApp extends View {
 
   /** @param {import("gpui-kit").Context} cx */
   signIn(cx) {
-    if (this.authorization) return;
-    const generation = (this.authorizationGeneration ?? 0) + 1;
-    this.authorizationGeneration = generation;
+    if (this.loginPending) return;
+    const loginId = this.loginId.value().trim();
+    const password = this.loginPassword.value();
+    if (!loginId) {
+      this.error = "请输入客户代码";
+      this.redraw(cx);
+      return;
+    }
+    if (!password) {
+      this.error = "请输入交易密码";
+      this.redraw(cx);
+      return;
+    }
+    this.loginPending = true;
     this.status = { state: "authorizing" };
     this.error = "";
     this.redraw(cx);
     cx.spawn(async (cx) => {
       try {
-        const authorization = await beginDeviceAuthorization();
-        if (generation !== this.authorizationGeneration) return;
-        this.authorization = authorization;
-        // The page opens here rather than waiting to be clicked. The address is
-        // only known once the device code exists, which is what a second click
-        // would have been waiting for — and it is not an address anyone reads,
-        // it is one they approve on.
-        try {
-          cx.open_url(authorization.verificationUri);
-        } catch (error) {
-          // The browser is a convenience: "Copy link" is still on the card, and
-          // an authorization that cannot be opened here is not one that failed.
-          // It is said out loud, though. A bare catch here swallowed a missing
-          // import once, and the symptom was a browser that simply never
-          // opened, with nothing anywhere to say why.
-          console.warn(`could not open the authorization page: ${error}`);
-        }
-        this.redraw(cx);
-        const tokens = await pollDeviceAuthorization(authorization, {
-          shouldCancel: () => generation !== this.authorizationGeneration,
+        const tokens = await login({
+          broker: this.loginBroker,
+          loginId,
+          password,
+          server: this.loginServer || undefined,
         });
-        if (generation !== this.authorizationGeneration) return;
+        this.loginPending = false;
         this.hasStoredTokens = true;
-        this.authorization = null;
+        this.loginPassword.set_value("");
         await this.connect(tokens.accessToken, cx);
       } catch (error) {
-        if (generation !== this.authorizationGeneration) return;
-        this.authorization = null;
+        this.loginPending = false;
         this.status = { state: "error" };
         this.error = error instanceof Error ? error.message : String(error);
         this.redraw(cx);
@@ -2269,7 +2282,7 @@ export default class LongbridgeApp extends View {
         this.symbolQuery = "";
         this.forgetAddSymbol();
         window.close_dialog();
-        this.selectQuote(symbol, cx);
+        this.selectQuote(symbol, cx, true);
         this.redraw(cx);
         window.push_toast({
           title: `${symbol} added to ${group.name}`,
@@ -2999,6 +3012,8 @@ export default class LongbridgeApp extends View {
     this.status = { state: "offline" };
     this.streamError = "";
     this.hasStoredTokens = false;
+    this.loginPending = false;
+    this.loginPassword.set_value("");
     this.instruments = [];
     this.quotes = [];
     this.portfolioQuotes = [];
@@ -4816,12 +4831,19 @@ export default class LongbridgeApp extends View {
    * @param {string} symbol The virtual list's stable item key.
    * @param {import("gpui-kit").Context} cx
    */
-  selectQuote(symbol, cx) {
+  selectQuote(symbol, cx, deferChart = false) {
     if (!symbol || symbol === this.selectedSymbol) return;
     this.selectDetailMarket(symbol, cx);
     // Paint the selection first. `loadSelectedChart` publishes the chart, and
     // publishing it is the expensive half of this click -- see `publishChart`.
     this.redraw(cx);
+    // A security can be selected from a dialog (the add-to-watchlist flow).
+    // That dialog's task is cancelled when it closes, so the chart load is
+    // deferred to this view's own clock rather than starting here.
+    if (deferChart) {
+      this.chartLoadPending = true;
+      return;
+    }
     this.loadSelectedChart(cx);
   }
 
@@ -5641,10 +5663,8 @@ export default class LongbridgeApp extends View {
    * @param {import("gpui-base").Theme} tokens
    */
   authPanel(tokens) {
-    const device = this.authorization;
-    const stored = this.hasStoredTokens;
-    const needsAttention = stored && this.status.state === "error";
     const status = statusColors(tokens);
+    const server = this.loginServer || "读取服务地址中...";
 
     // The chrome carries the identity -- the header above this is showing the
     // mark, the name and the tagline, and the footer is already saying the
@@ -5668,74 +5688,49 @@ export default class LongbridgeApp extends View {
           .child(svg("assets/logo-danger.svg").absolute().inset_0().text_color(status.down)),
       )
       .child(
-        device
-          ? this.deviceCode(tokens, device)
-          : v_flex()
-              .items_center()
-              .gap(tokens.spacing.xs)
-              .child(
-                label(
-                  tokens,
-                  needsAttention
-                    ? "Session needs attention"
-                    : stored
-                      ? "Restoring your session"
-                      : "Sign in to continue",
-                  "title",
-                ).font_weight(700),
-              )
-              .child(
-                muted(
-                  tokens,
-                  needsAttention
-                    ? "Retry the saved session, or clear it and sign in again."
-                    : stored
-                      ? "Reconnecting with the saved Longbridge session."
-                      : "Authorize this device with your Longbridge account.",
-                ),
-              ),
+        v_flex()
+          .items_center()
+          .gap(tokens.spacing.xs)
+          .child(label(tokens, "登录 CTrade", "title").font_weight(700))
+          .child(muted(tokens, "使用柜台客户号和交易密码登录")),
+      )
+      .child(
+        v_flex()
+          .w_full()
+          .items_start()
+          .gap(tokens.spacing.xs)
+          .child(muted(tokens, "柜台"))
+          .child(
+            segmented(
+              tokens,
+              "login-broker",
+              [
+                { value: "kcbp", label: "KCBP" },
+                { value: "atp", label: "ATP" },
+              ],
+              this.loginBroker,
+              (value, cx) => {
+                this.loginBroker = value;
+                this.redraw(cx);
+              },
+            ),
+          )
+          .child(muted(tokens, "客户代码"))
+          .child(filterInput(tokens, this.loginId, 320))
+          .child(muted(tokens, "交易密码"))
+          .child(filterInput(tokens, this.loginPassword, 320)),
       )
       .when(Boolean(this.error), (element) => element.child(errorMessage(tokens, this.error)))
       .child(
-        v_flex()
-          .gap(tokens.spacing.sm)
-          .child(
-            action(
-              tokens,
-              "longbridge-sign-in",
-              device ? "Waiting for approval" : stored ? "Retry connection" : "Sign in",
-              (_event, cx) => (stored ? this.resume(cx) : this.signIn(cx)),
-              {
-                variant: stored ? "default" : "primary",
-                disabled: Boolean(device),
-              },
-            ).w_full(),
-          )
-          .when(stored || Boolean(device), (element) =>
-            element.child(
-              action(
-                tokens,
-                "longbridge-sign-out",
-                device ? "Cancel" : "Clear session",
-                (_event, cx) => this.signOut(cx),
-                { variant: device ? "ghost" : "destructive", quiet: true },
-              ).w_full(),
-            ),
-          ),
+        action(
+          tokens,
+          "ctrade-sign-in",
+          this.loginPending ? "登录中..." : "登录",
+          (_event, cx) => this.signIn(cx),
+          { variant: "primary", disabled: this.loginPending },
+        ).w_full(),
       )
-      .child(
-        Button.new("longbridge-home-link")
-          .role("link")
-          .accessibility_label("Open https://longbridge.com")
-          .on_click((_event, cx) => cx.open_url("https://longbridge.com"))
-          .self_center()
-          .border(0)
-          .bg(tokens.surface)
-          .text_size(11)
-          .text_color(tokens.muted_foreground)
-          .hover((style) => style.text_color(tokens.foreground))
-          .child("https://longbridge.com"),
-      );
+      .child(muted(tokens, server).self_center());
   }
 
   /**
