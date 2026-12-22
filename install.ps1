@@ -18,7 +18,56 @@ function Remove-UserPathEntry([string]$Entry) {
     [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), [EnvironmentVariableTarget]::User)
 }
 
+function Stop-InstalledApp {
+    # A running guosen-wealth.exe holds its directory and the executable open;
+    # Windows refuses to rename that directory even for an elevated shell.
+    $processes = @(Get-Process -Name "guosen-wealth" -ErrorAction SilentlyContinue)
+    if ($processes.Count -eq 0) { return }
+    foreach ($process in $processes) {
+        try {
+            if (-not $process.HasExited) { $process.CloseMainWindow() | Out-Null }
+        } catch {}
+    }
+    Start-Sleep -Milliseconds 500
+    foreach ($process in $processes) {
+        try {
+            if (-not $process.HasExited) {
+                Stop-Process -Id $process.Id -Force -ErrorAction Stop
+            }
+        } catch {}
+    }
+    Start-Sleep -Milliseconds 500
+}
+
+function Clear-BlockingAttributes([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    try {
+        $item = Get-Item -LiteralPath $Path -Force
+        $blocked = [int]([IO.FileAttributes]::ReadOnly -bor [IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::System)
+        if (([int]$item.Attributes) -band $blocked) {
+            $item.Attributes = [IO.FileAttributes]([int]$item.Attributes -band (-bnot $blocked))
+        }
+    } catch {}
+}
+
+function Move-InstallDirectory([string]$From, [string]$To) {
+    for ($attempt = 0; $attempt -lt 8; $attempt++) {
+        try {
+            Move-Item -LiteralPath $From -Destination $To -Force -ErrorAction Stop
+            return
+        } catch {
+            if ($attempt -eq 7) {
+                throw "Could not move '$From'. Close 国信财富（海南） completely (check Task Manager for guosen-wealth.exe) and run the installer again. $($_.Exception.Message)"
+            }
+            Stop-InstalledApp
+            Clear-BlockingAttributes $From
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
 if ($Uninstall) {
+    Stop-InstalledApp
     Remove-Item -Recurse -Force $InstallRoot -ErrorAction SilentlyContinue
     Remove-Item -Force $Shortcut -ErrorAction SilentlyContinue
     Remove-UserPathEntry $BinDir
@@ -60,15 +109,20 @@ try {
     $Source = Join-Path $Extracted "guosen-wealth"
     if (-not (Test-Path $Source -PathType Container)) { throw "release archive has an unexpected layout" }
 
+    Stop-InstalledApp
+    Clear-BlockingAttributes $InstallRoot
     $Backup = "$InstallRoot.previous"
+    Clear-BlockingAttributes $Backup
     Remove-Item -Recurse -Force $Backup -ErrorAction SilentlyContinue
-    if (Test-Path $InstallRoot) { Move-Item $InstallRoot $Backup }
+    if (Test-Path -LiteralPath $InstallRoot) {
+        Move-InstallDirectory $InstallRoot $Backup
+    }
     try {
-        Move-Item $Source $InstallRoot
+        Move-Item -LiteralPath $Source -Destination $InstallRoot -Force -ErrorAction Stop
         Remove-Item -Recurse -Force $Backup -ErrorAction SilentlyContinue
     } catch {
         Remove-Item -Recurse -Force $InstallRoot -ErrorAction SilentlyContinue
-        if (Test-Path $Backup) { Move-Item $Backup $InstallRoot }
+        if (Test-Path -LiteralPath $Backup) { Move-InstallDirectory $Backup $InstallRoot }
         throw
     }
 
