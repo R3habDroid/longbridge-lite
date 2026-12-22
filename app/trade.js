@@ -213,7 +213,7 @@ export function emptyTicket(symbol, side) {
  * one; see `ticketSummary`.
  *
  * @param {TicketForm} form
- * @param {{ available?: number | null, lotSize?: number | null, lastPrice?: number | null }} [context]
+ * @param {{ available?: number | null, lotSize?: number | null, lastPrice?: number | null, limitUp?: string | number | null, limitDown?: string | number | null }} [context]
  */
 export function validateTicket(form, context = {}) {
   /** @type {{ price?: string, quantity?: string, amount?: string, form?: string }} */
@@ -232,6 +232,15 @@ export function validateTicket(form, context = {}) {
   if (limit) {
     if (price === null) errors.price = "Enter a price.";
     else if (price <= 0) errors.price = "Price must be above zero.";
+    else {
+      const limitUp = Number(context.limitUp);
+      const limitDown = Number(context.limitDown);
+      if (Number.isFinite(limitUp) && limitUp > 0 && price > limitUp + 1e-6) {
+        errors.price = `Price is above the limit-up of ${context.limitUp}.`;
+      } else if (Number.isFinite(limitDown) && limitDown > 0 && price < limitDown - 1e-6) {
+        errors.price = `Price is below the limit-down of ${context.limitDown}.`;
+      }
+    }
   }
 
   const lotSize = context.lotSize ?? null;

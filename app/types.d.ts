@@ -28,6 +28,8 @@ interface LongbridgeQuoteRow {
   open: string;
   high: string;
   low: string;
+  limitUp?: string;
+  limitDown?: string;
   change: string;
   changePercent: string;
   volume: bigint;

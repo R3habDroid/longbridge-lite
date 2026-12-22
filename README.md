@@ -22,12 +22,14 @@
 - A 股实时报价、五档盘口、逐笔、分时与 K 线
 - 持仓、资金、当日委托和历史委托
 - 委托预览、提交和撤单已映射到 ctrade 规范接口
+- 交易票据不预填价格，显示最新价和当日涨跌停价，并在 Review 前拦截越界价格
+- 自选添加会按精确市场校验证券、拒绝不支持的代码并去重
 - Omarchy 跟随系统主题、深浅色切换、原有键盘导航和快捷键
 - 保留 Longbridge Lite 的可调整分栏、虚拟列表和 GPUI Shell 渲染层
 
 ## 安装
 
-当前发行版：[v0.7.0](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.0)
+当前发行版：[v0.7.1](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.1)
 
 Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 
@@ -131,6 +133,7 @@ Rust host（src/main.rs）
 - 二进制名、安装脚本、CI 产物名和 `PLUGIN_ID`（`com.guosenwealth.desktop`）已经切换到 guosen-wealth / 国信财富；GitHub 仓库地址仍沿用 fork `R3habDroid/longbridge-lite`。部分上游类型名、注释和旧测试仍保留 Longbridge 字样。
 - 上游 OAuth/Longbridge 模块仍留在仓库中但未使用；上游 Rust 测试仍按旧 OAuth/WebSocket 边界和旧 logo 断言，尚未完整迁移到 ctrade 边界。
 - 下单和撤单都已映射到规范接口，但本轮没有做真实委托/撤单回归；改单显式拒绝。
+- cli-server 的 preview 在本次检查中没有拦截越涨停价的请求（服务可能以 `-risk-off` 运行）；客户端现在会先拦截，生产环境仍建议开启服务端风控。
 - Windows 版目前通过了 GitHub Actions 构建、安装脚本解析和 `--check-resources`；还没有在真实 Windows 桌面会话里做交互式 UI 回归。
 
 ## 快捷键
@@ -153,6 +156,7 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
+- `v0.7.1` 的修改在 Linux x86_64 + gpui-shell 0.8.1 host 上实测：交易票据价格默认为空，输入新价格不会拼接到旧值；输入超过涨停价 12.83 会被 Review 拦截；`000001.SH` 可正确以“上证指数”加入自选，`000001.US` 被拒绝且不写入文件。
 - `v0.7.0` 的 Linux x86_64 构建产物已用新的 gpui-shell 0.8.1 host 在 Xvfb 中启动，验证了 `os.homedir()`/`${homeDir}` 路径、窗口登录、`.ctrade/watchlist.json` 读取、自选、报价和五档显示；登录页和主界面品牌显示正常。
 - Windows x86_64 产物已由 GitHub Actions 构建成功（PE32+，包含 `guosen-wealth.exe`、新图标和 `${homeDir}` manifest）；Windows runner 上通过了 `install.ps1` 解析和 `--check-resources` smoke。
 - macOS arm64 同样由 CI 构建成功；本轮没有 macOS 实机交互验证。

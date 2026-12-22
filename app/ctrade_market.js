@@ -115,6 +115,10 @@ export function toQuote(snapshot) {
     turnover: price(snapshot.amount, 2),
     currency: "CNY",
   };
+  const limitUp = Number(snapshot.up_limit);
+  const limitDown = Number(snapshot.down_limit);
+  if (Number.isFinite(limitUp) && limitUp > 0) quote.limitUp = price(limitUp);
+  if (Number.isFinite(limitDown) && limitDown > 0) quote.limitDown = price(limitDown);
   if (timestamp !== undefined) quote.timestamp = timestamp;
   return quote;
 }
@@ -260,20 +264,42 @@ export function toIntradayLines(rows) {
 export async function lookupInstrument(symbol) {
   const { code, market } = splitSymbol(symbol);
   if (!code) return null;
+  const requested = market ? `${code}.${market}` : code;
+  // An exact quote lookup covers indices and other securities that the
+  // search table does not index. It also keeps a typed market suffix binding:
+  // 000001.SH must not silently resolve to 000001.SZ.
+  try {
+    const snapshot = await fetchQuoteSnapshot(requested);
+    if (snapshot && (market ? symbolOf(snapshot) === requested : true)) {
+      const name = snapshot.name ?? snapshot.code;
+      return {
+        symbol: symbolOf(snapshot),
+        code: snapshot.code,
+        name,
+        nameCn: name,
+        nameEn: name,
+        exchange: String(snapshot.market ?? market).toUpperCase(),
+        currency: "CNY",
+        lotSize: 100,
+      };
+    }
+  } catch (_) {
+    // Fall through to the search table when the quote service is unavailable.
+  }
   const rows = await fetchSearch(code);
-  const match =
-    rows.find(
-      (row) =>
-        String(row?.code ?? "") === code &&
-        (!market || String(row?.market ?? "").toUpperCase() === market),
-    ) ??
-    rows.find((row) => String(row?.code ?? "") === code) ??
-    null;
+  const match = rows.find(
+    (row) =>
+      String(row?.code ?? "") === code &&
+      (!market || String(row?.market ?? "").toUpperCase() === market),
+  ) ?? null;
   if (!match) return null;
+  const name = match.name ?? match.code;
   return {
     symbol: `${match.code}.${String(match.market ?? "").toUpperCase()}`,
     code: match.code,
-    name: match.name ?? match.code,
+    name,
+    nameCn: name,
+    nameEn: name,
     exchange: String(match.market ?? "").toUpperCase(),
     currency: "CNY",
     lotSize: 100,

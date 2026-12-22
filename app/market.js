@@ -56,6 +56,8 @@ const ALIASES = Object.freeze({
   open: ["open"],
   high: ["high"],
   low: ["low"],
+  limitUp: ["limitUp", "limit_up"],
+  limitDown: ["limitDown", "limit_down"],
   timestamp: ["timestamp"],
   volume: ["volume"],
   turnover: ["turnover"],

@@ -115,7 +115,7 @@ export function symbolFromInput(value) {
     .toUpperCase();
   if (typed === "") return { symbol: "", error: "Type a symbol." };
   if (!typed.includes(".")) {
-    return { symbol: "", error: "Include the market, as in AAPL.US or 700.HK." };
+    return { symbol: "", error: "Include the market, as in 600000.SH or 300146.SZ." };
   }
   if (!/^[A-Z0-9]+(-[A-Z0-9]+)?\.[A-Z]{2,4}$/.test(typed)) {
     return { symbol: "", error: `${typed} is not a valid symbol.` };

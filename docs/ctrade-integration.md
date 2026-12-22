@@ -22,6 +22,15 @@ into the visible application and README.
   and chart queries keep their original shapes.
 - **Order pushes**: the Longbridge trade WebSocket is replaced by polling the
   canonical order list.
+- **Order ticket**: the price field now starts empty and shows the last price
+  and daily limits as a hint. Validation rejects prices outside those limits
+  before review, and the HTTP adapter repeats the guard before preview. This
+  avoids typing onto a prefilled value and sending an above-limit price to the
+  broker.
+- **Watchlist add**: symbol resolution checks the exact requested market first
+  (falling back to search only with the same market), rejects unknown symbols
+  before writing the file, and deduplicates entries. Exact quote lookup also
+  covers indices and funds that the search table omits.
 - **Branding**: the title-bar mark/label, login card, footer, window title and
   README use 国信财富（海南）. The upstream Longbridge logo assets remain in the
   tree for the unused upstream modules and tests; the Longbridge website menu

@@ -8,7 +8,7 @@
 
 import { readFile, writeFile } from "fs/promises";
 import { CTRADE_DIR, accessToken, currentServer } from "./ctrade_auth.js";
-import { fetchQuoteSnapshots, lookupInstrument } from "./ctrade_market.js";
+import { fetchQuoteSnapshot, fetchQuoteSnapshots, lookupInstrument } from "./ctrade_market.js";
 import { startedToday, toLongbridgeOrder, toLongbridgeOrders } from "./ctrade_orders.js";
 
 export const TRADE_ORDER_PATH = "/v1/trade/order";
@@ -27,15 +27,19 @@ function watchlistPath() {
 function parseWatchlist(text) {
   const parsed = JSON.parse(text);
   if (!Array.isArray(parsed)) return [];
-  return parsed
-    .map((entry) =>
-      typeof entry === "string"
-        ? entry
-        : entry && typeof entry === "object"
-          ? entry.symbol
-          : null,
-    )
-    .filter((symbol) => typeof symbol === "string" && symbol.length > 0);
+  return [
+    ...new Set(
+      parsed
+        .map((entry) =>
+          typeof entry === "string"
+            ? entry
+            : entry && typeof entry === "object"
+              ? entry.symbol
+              : null,
+        )
+        .filter((symbol) => typeof symbol === "string" && symbol.length > 0),
+    ),
+  ];
 }
 
 async function readWatchlist() {
@@ -107,18 +111,45 @@ async function addWatchlist(body) {
   const incoming = Array.isArray(body?.securities) ? body.securities : [];
   const mode = String(body?.mode ?? "");
   if (mode === "remove") {
-    const drop = new Set(incoming);
+    const drop = new Set(incoming.map((symbol) => String(symbol ?? "").trim().toUpperCase()));
     await writeWatchlist(symbols.filter((symbol) => !drop.has(symbol)));
     return { data: { groups: (await watchlistGroups()).data.groups } };
   }
   if (mode !== "add") throw new Error(`不支持的 watchlist 操作: ${mode}`);
-  for (const symbol of incoming) {
-    if (typeof symbol !== "string" || !symbol.includes(".")) {
+  const normalized = incoming.map((symbol) => String(symbol ?? "").trim().toUpperCase());
+  for (const symbol of normalized) {
+    if (!symbol || !symbol.includes(".")) {
       throw new Error(`证券代码格式错误: ${String(symbol)}`);
     }
+    const instrument = await lookupInstrument(symbol);
+    if (!instrument || instrument.symbol !== symbol) {
+      throw new Error(`未找到证券: ${symbol}`);
+    }
   }
-  await writeWatchlist([...symbols, ...incoming]);
+  await writeWatchlist([...new Set([...symbols, ...normalized])]);
   return { data: { groups: (await watchlistGroups()).data.groups } };
+}
+
+async function guardOrderPrice(request) {
+  let snapshot = null;
+  try {
+    snapshot = await fetchQuoteSnapshot(request.instrument);
+  } catch (_) {
+    // The server's preview still owns the canonical checks when the market
+    // service is unavailable.
+    return;
+  }
+  if (!snapshot) return;
+  const price = Number(request.price);
+  const upLimit = Number(snapshot.up_limit);
+  const downLimit = Number(snapshot.down_limit);
+  if (!Number.isFinite(price)) return;
+  if (Number.isFinite(upLimit) && upLimit > 0 && price > upLimit + 1e-6) {
+    throw new Error(`委托价格 ${request.price} 超过涨停价格 ${snapshot.up_limit}`);
+  }
+  if (Number.isFinite(downLimit) && downLimit > 0 && price < downLimit - 1e-6) {
+    throw new Error(`委托价格 ${request.price} 低于跌停价格 ${snapshot.down_limit}`);
+  }
 }
 
 function serverError(json, fallback) {
@@ -264,6 +295,7 @@ export async function post(path, body) {
     price: String(body?.submitted_price ?? ""),
     qty: Number(body?.submitted_quantity ?? 0),
   };
+  await guardOrderPrice(request);
   const preview = await postJSON("/api/v1/orders/preview", request);
   return postJSON("/api/v1/orders", { preview_id: preview.preview_id });
 }

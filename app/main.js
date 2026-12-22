@@ -1350,7 +1350,7 @@ export default class LongbridgeApp extends View {
     this.ticketAmount.on("submit", (_event, cx) => this.advanceTicket(cx));
     // The one text state that is not a filter: what a filter narrows is
     // already here, and this names something that is not yet.
-    this.symbolInput = InputState.new({ placeholder: "AAPL.US" });
+    this.symbolInput = InputState.new({ placeholder: "600000.SH" });
     this.symbolInput.on("change", (_event, cx) => {
       this.symbolQuery = this.symbolInput.value();
       if (this.addSymbolError) {
@@ -2394,6 +2394,15 @@ export default class LongbridgeApp extends View {
     return Number.isFinite(value) && value > 0 ? value : null;
   }
 
+  /** Daily price limits carried by the same quote row. */
+  limitPrices(symbol) {
+    const quote = this.quotes.find((entry) => entry.symbol === symbol);
+    return {
+      limitUp: quote?.limitUp ?? null,
+      limitDown: quote?.limitDown ?? null,
+    };
+  }
+
   /**
    * How many shares of an instrument this account could sell.
    *
@@ -2440,11 +2449,12 @@ export default class LongbridgeApp extends View {
   /**
    * Opens a ticket to place an order.
    *
-   * The price starts at the last traded price, which is the number someone
-   * about to trade is already looking at -- and, being a limit order, one that
-   * will not fill at a price they did not choose. The quantity starts empty:
-   * there is no amount that can be guessed, and a pre-filled one is an amount
-   * nobody typed sitting behind a Confirm button.
+   * The price starts empty, with the last traded price and the daily limits
+   * shown beneath it. A prefilled input would append a typed number to the
+   * value already in the field; the hint gives the reader the same reference
+   * without that hazard. The quantity also starts empty: there is no amount
+   * that can be guessed, and a pre-filled one is an amount nobody typed
+   * sitting behind a Confirm button.
    *
    * @param {string} symbol @param {"Buy" | "Sell"} side @param {import("gpui-kit").Context} cx
    */
@@ -2462,8 +2472,6 @@ export default class LongbridgeApp extends View {
       return;
     }
     const facts = this.instrumentFacts(symbol);
-    const quote = this.quotes.find((entry) => entry.symbol === symbol);
-    const last = String(quote?.last ?? "").trim();
     this.ticket = {
       ...this.blankTicket(),
       open: true,
@@ -2475,7 +2483,11 @@ export default class LongbridgeApp extends View {
       requestId: randomUUID(),
       lotSize: this.lotSizes.get(symbol) ?? null,
     };
-    this.ticketPrice.set_value(last && last !== "--" ? last : "");
+    // Leave the price empty rather than prefilled. A prefilled numeric input
+    // appends on typing unless the whole value is selected, which can turn a
+    // typed 13 into 10.6313 -- a valid-looking price above the daily limit.
+    // The last price is shown as a hint under the field instead.
+    this.ticketPrice.set_value("");
     this.ticketQuantity.set_value("");
     this.ticketAmount.set_value("");
     this.presentTicket();
@@ -2780,6 +2792,7 @@ export default class LongbridgeApp extends View {
       available: this.ticket.side === "Sell" ? this.sellableQuantity(this.ticket.symbol) : null,
       lotSize: this.ticket.lotSize,
       lastPrice: this.lastTradedPrice(this.ticket.symbol),
+      ...this.limitPrices(this.ticket.symbol),
     });
     if (!result.ok) {
       this.ticket = { ...this.ticket, errors: result.errors, error: "" };
@@ -3892,6 +3905,16 @@ export default class LongbridgeApp extends View {
     const byAmount = ticket.sizing === "amount";
     const canSizeByAmount = supportsAmountSizing(ticket.side);
     const sellable = ticket.side === "Sell" ? this.sellableQuantity(ticket.symbol) : null;
+    const limits = this.limitPrices(ticket.symbol);
+    const quote = this.quotes.find((entry) => entry.symbol === ticket.symbol);
+    const last = String(quote?.last ?? "").trim();
+    const priceHint = [
+      last && last !== "--" && Number(last) > 0 ? `Last ${last}` : "",
+      limits.limitDown ? `Limit down ${limits.limitDown}` : "",
+      limits.limitUp ? `Limit up ${limits.limitUp}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const lot = ticket.lotSize ?? 1;
     const reference = limit
       ? Number(this.ticketPrice.value())
@@ -3942,7 +3965,7 @@ export default class LongbridgeApp extends View {
                 limit
                   ? valueField(tokens, this.ticketPrice, { unit: ticket.currency }).h(28)
                   : muted(tokens, "At the market price when it fills"),
-                { error: ticket.errors.price },
+                { error: ticket.errors.price, hint: limit ? priceHint : "" },
               ),
             )
             .child(
@@ -4141,7 +4164,7 @@ export default class LongbridgeApp extends View {
         v_flex()
           .gap(tokens.spacing.xxs)
           .child(label(tokens, "Add to watchlist", "title").font_weight(700))
-          .child(muted(tokens, "A code, a dot and its market: AAPL.US, 700.HK, 000001.SZ.")),
+          .child(muted(tokens, "A code, a dot and its market: 600000.SH, 300146.SZ.")),
       )
       .child(filterInput(tokens, this.symbolInput, 320))
       .child(this.symbolPreviewCard(tokens))
