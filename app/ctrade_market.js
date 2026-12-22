@@ -54,6 +54,25 @@ export async function fetchTicks(symbol) {
   return Array.isArray(rows) ? rows : [];
 }
 
+/**
+ * The finest current-day series szmd can produce for one security: tick
+ * history when it is denser, otherwise L1 snapshot sampling.
+ * Older szmd builds do not have /intraday; callers should fall back to kline.
+ */
+export async function fetchIntraday(symbol, maxPoints = 2400) {
+  try {
+    const data = await marketJSON(
+      `/intraday?code=${encodeURIComponent(symbol)}&max_points=${encodeURIComponent(maxPoints)}`,
+    );
+    if (data && Array.isArray(data.points) && data.points.length > 0) {
+      return { source: data.source ?? "unknown", points: data.points };
+    }
+  } catch (_) {
+    // An older szmd returns 404 here; the minute chart remains available.
+  }
+  return null;
+}
+
 export async function fetchSearch(query) {
   const rows = await marketJSON(
     `/search?query=${encodeURIComponent(query)}&limit=20`,
@@ -251,6 +270,23 @@ export function toIntradayLines(rows) {
         timestamp,
         price: row.close,
         volume: big(row.volume),
+        tradeSession: 0,
+      };
+    })
+    .filter((line) => line !== null);
+}
+
+/** /intraday points use unix milliseconds; chart lines use unix seconds. */
+export function toIntradayPointLines(points) {
+  return (Array.isArray(points) ? points : [])
+    .map((point) => {
+      const millis = Number(point?.ts);
+      const price = Number(point?.price);
+      if (!Number.isFinite(millis) || !Number.isFinite(price)) return null;
+      return {
+        timestamp: Math.floor(millis / 1000),
+        price,
+        volume: big(point.volume),
         tradeSession: 0,
       };
     })

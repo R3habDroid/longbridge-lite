@@ -4223,7 +4223,7 @@ dependencies = [
 
 [[package]]
 name = "guosen-wealth"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "gpui-kit",
  "gpui-shell",

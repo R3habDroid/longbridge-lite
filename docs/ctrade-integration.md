@@ -18,12 +18,15 @@ into the visible application and README.
 - **Watchlist**: `/v1/watchlist/groups` maps to the ctrade CLI's
   `~/.ctrade/watchlist.json`; adding/removing writes that file.
 - **Quotes and charts**: the WebSocket quote stream is replaced by a polling
-  stream over szmd `/quotes`, `/kline` and `/ticks`. The existing view callbacks
-  and chart queries keep their original shapes.
-- **Intraday refresh**: the selected chart re-reads `/kline` every 30 seconds
-  so a chart opened early or after a quote reconnect fills in the full
-  current-day minute history. The smallest full-market granularity remains
-  one minute; `/ticks` is sparse and keeps only the last 60 trades per symbol.
+  stream over szmd `/quotes`, `/kline`, `/ticks` and `/intraday`. The existing
+  view callbacks and chart queries keep their original shapes.
+- **Intraday granularity**: `/intraday` returns the finest current-day series
+  szmd has: tick history when the feed delivers executions, otherwise an L1
+  snapshot fallback at the configured interval. The client merges minute
+  `/kline` history before the first fine point and refreshes every 30 seconds.
+  An older szmd without the endpoint (or one with no data yet) falls back to
+  the one-minute chart. The test UMS does not push executions, so it exercises
+  the L1 fallback rather than ticks.
 - **Order pushes**: the Longbridge trade WebSocket is replaced by polling the
   canonical order list.
 - **Order ticket**: the price field now starts empty and shows the last price

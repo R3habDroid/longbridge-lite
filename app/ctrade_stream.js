@@ -8,6 +8,7 @@
 
 import { context } from "./context.js";
 import {
+  fetchIntraday,
   fetchKline,
   fetchQuoteSnapshot,
   fetchQuoteSnapshots,
@@ -15,6 +16,7 @@ import {
   lookupInstrument,
   toCandles,
   toDepth,
+  toIntradayPointLines,
   toIntradayLines,
   toQuote,
   toTrades,
@@ -138,8 +140,22 @@ export function createQuoteStream(options) {
     },
 
     async queryIntraday({ symbol }) {
-      const rows = await fetchKline(symbol);
-      return { symbol, lines: toIntradayLines(rows) };
+      const [rows, intraday] = await Promise.all([fetchKline(symbol), fetchIntraday(symbol)]);
+      const minuteLines = toIntradayLines(rows);
+      if (intraday) {
+        const fineLines = toIntradayPointLines(intraday.points);
+        if (fineLines.length > 0) {
+          // A restarted or capped szmd may only hold the recent part of the
+          // session. Keep the minute history before that point so the chart
+          // still covers the whole current day.
+          const cutoff = Math.floor(fineLines[0].timestamp / 60) * 60;
+          return {
+            symbol,
+            lines: [...minuteLines.filter((line) => line.timestamp < cutoff), ...fineLines],
+          };
+        }
+      }
+      return { symbol, lines: minuteLines };
     },
 
     async queryCandlesticks({ symbol, period = 1 }) {
