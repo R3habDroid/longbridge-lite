@@ -40,6 +40,12 @@ Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 irm https://raw.githubusercontent.com/R3habDroid/longbridge-lite/main/install.ps1 | iex
 ```
 
+内网可直接从 172 镜像安装，不依赖 GitHub：
+
+```powershell
+irm http://172.20.2.4:8868/install.ps1 | iex
+```
+
 安装脚本会把程序放到 `%LOCALAPPDATA%\guosen-wealth`，加入用户 PATH，并创建“国信财富（海南）”开始菜单快捷方式。
 
 Linux x86_64 / macOS arm64：
@@ -47,6 +53,15 @@ Linux x86_64 / macOS arm64：
 ```sh
 curl -fsSL https://raw.githubusercontent.com/R3habDroid/longbridge-lite/main/install.sh | sh
 ```
+
+内网镜像：
+
+```sh
+curl -fsSL http://172.20.2.4:8868/install.sh | sh
+```
+
+镜像服务为 `172.20.2.4:8868` 上的 `guosen-install.service`，文件目录是
+`/opt/guosen-install`；更新版本时把新的 release 资产和安装脚本复制到该目录即可。
 
 也可以从源码运行：
 
