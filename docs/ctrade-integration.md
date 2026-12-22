@@ -20,6 +20,10 @@ into the visible application and README.
 - **Quotes and charts**: the WebSocket quote stream is replaced by a polling
   stream over szmd `/quotes`, `/kline` and `/ticks`. The existing view callbacks
   and chart queries keep their original shapes.
+- **Intraday refresh**: the selected chart re-reads `/kline` every 30 seconds
+  so a chart opened early or after a quote reconnect fills in the full
+  current-day minute history. The smallest full-market granularity remains
+  one minute; `/ticks` is sparse and keeps only the last 60 trades per symbol.
 - **Order pushes**: the Longbridge trade WebSocket is replaced by polling the
   canonical order list.
 - **Order ticket**: the price field now starts empty and shows the last price

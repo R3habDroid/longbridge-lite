@@ -214,6 +214,10 @@ const CONNECT_DEADLINE_MS = 30_000;
 
 /** How often the chart's live tail may cross the nested-view bridge. */
 const CHART_PUBLISH_INTERVAL_MS = 500;
+// Source-side minute bars arrive continuously during a session. Re-read them
+// periodically so a chart cached early (or across a quote reconnect) grows to
+// the whole session instead of relying on live pushes to fill every minute.
+const CHART_REFRESH_MS = 30_000;
 
 /** Which pane a change is worth repainting. See `syncWorkspacePanels`. */
 const PANE_WATCHLIST = 1;
@@ -669,6 +673,7 @@ export default class LongbridgeApp extends View {
     this.candleCache = new Map();
     this.chartState = { symbol: null, state: "idle" };
     this.chartLoadPending = false;
+    this.chartRefreshedAt = 0;
     this.chartGeneration = 0;
     this.chartThemeRevision = 0;
     this.initChartModeState();
@@ -684,6 +689,15 @@ export default class LongbridgeApp extends View {
       if (this.chartLoadPending) {
         this.chartLoadPending = false;
         this.loadSelectedChart(cx);
+      }
+      if (
+        this.selectedSymbol &&
+        this.stream &&
+        this.chartState.symbol === this.selectedSymbol &&
+        this.chartState.state === "ready" &&
+        Date.now() - this.chartRefreshedAt >= CHART_REFRESH_MS
+      ) {
+        this.loadSelectedChart(cx, true);
       }
       this.redraw(cx);
     });
@@ -1606,7 +1620,7 @@ export default class LongbridgeApp extends View {
   }
 
   /** @param {import("gpui-kit").Context} cx */
-  loadSelectedChart(cx) {
+  loadSelectedChart(cx, force = false) {
     const symbol = this.selectedSymbol;
     const stream = this.stream;
     if (!symbol) {
@@ -1621,12 +1635,13 @@ export default class LongbridgeApp extends View {
     const generation = ++this.chartGeneration;
     this.chartState = {
       symbol,
-      state: cached ? "ready" : "loading",
+      state: cached || force ? "ready" : "loading",
     };
     this.redraw(cx);
     this.publishChart(cx);
-    if (!stream || cached) return;
+    if (!stream || (cached && !force)) return;
     const request = this.chartRequestFor(symbol, mode);
+    this.chartRefreshedAt = Date.now();
     cx.spawn(async (cx) => {
       try {
         let candles;

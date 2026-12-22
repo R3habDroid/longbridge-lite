@@ -20,6 +20,7 @@
 - KCBP / ATP 柜台窗口登录，token 保存在窗口的 localStorage 中，重启后可直接恢复会话
 - 自选列表增删，读写 `~/.ctrade/watchlist.json`
 - A 股实时报价、五档盘口、逐笔、分时与 K 线
+- Intraday 使用当前交易日 1 分钟 K 线，并每 30 秒重读 `/kline`，避免早开或断线后只停留在最早的一分钟
 - 持仓、资金、当日委托和历史委托
 - 委托预览、提交和撤单已映射到 ctrade 规范接口
 - 交易票据不预填价格，显示最新价和当日涨跌停价，并在 Review 前拦截越界价格
@@ -29,7 +30,7 @@
 
 ## 安装
 
-当前发行版：[v0.7.1](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.1)
+当前发行版：[v0.7.2](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.2)
 
 Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 
@@ -127,6 +128,7 @@ Rust host（src/main.rs）
 
 - 应用 manifest 要求 gpui-shell 0.8.0；旧的官方 Longbridge Lite v0.6.0 host 不能加载当前 app。需要从本 fork 构建 host 或使用本 fork 发布的安装包。
 - szmd 目前只有当日分钟数据。默认图表为 Intraday；5D/1D 等历史周期仍可选择，但只能显示当日已有切片，不会伪造历史。
+- Intraday 的最小全市场粒度是 1 分钟；szmd 的 `/ticks` 目前只覆盖少量证券且每股只保留最近 60 笔，不能作为全市场完整分时数据源。
 - 持仓按 `qty > 0` 过滤；港股等非 A 股持仓和北交所行情不在当前行情源支持范围内。
 - szmd ticks 在收盘后可能为空；盘口和其他行情仍会刷新。
 - 改单没有规范接口对应实现。
@@ -156,6 +158,7 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
+- `v0.7.2` 的 Intraday 自动刷新在 Linux + gpui-shell 0.8.1 host 上验证：登录 35 秒后图表加载次数由 1 增至 2，图表持续补齐当日分钟线。
 - `v0.7.1` 的修改在 Linux x86_64 + gpui-shell 0.8.1 host 上实测：交易票据价格默认为空，输入新价格不会拼接到旧值；输入超过涨停价 12.83 会被 Review 拦截；`000001.SH` 可正确以“上证指数”加入自选，`000001.US` 被拒绝且不写入文件。
 - `v0.7.0` 的 Linux x86_64 构建产物已用新的 gpui-shell 0.8.1 host 在 Xvfb 中启动，验证了 `os.homedir()`/`${homeDir}` 路径、窗口登录、`.ctrade/watchlist.json` 读取、自选、报价和五档显示；登录页和主界面品牌显示正常。
 - Windows x86_64 产物已由 GitHub Actions 构建成功（PE32+，包含 `guosen-wealth.exe`、新图标和 `${homeDir}` manifest）；Windows runner 上通过了 `install.ps1` 解析和 `--check-resources` smoke。
