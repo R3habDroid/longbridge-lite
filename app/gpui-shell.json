@@ -1,12 +1,9 @@
 {
   "id": "com.guosenwealth.desktop",
   "name": "国信财富（海南）",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "shell-version": "0.8.0",
   "entry": "main.js",
-  "dependencies": {
-    "omarchy-ui": "huacnlee/omarchy-ui"
-  },
   "capabilities": {
     "fs": {
       "read": ["${pluginDir}", "${homeDir}/.ctrade"],

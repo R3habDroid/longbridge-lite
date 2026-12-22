@@ -1,4 +1,6 @@
-use std::{path::PathBuf, rc::Rc, time::Duration};
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+use std::{io::Write, path::PathBuf, rc::Rc, time::Duration};
 
 use gpui_kit::{
     App, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, WindowBounds, WindowOptions, actions,
@@ -30,21 +32,33 @@ actions!(
 
 fn main() {
     let app_root = application_dir().unwrap_or_else(|error| {
-        eprintln!("国信财富（海南） cannot find its application resources: {error}");
+        let _ = writeln!(
+            std::io::stderr(),
+            "国信财富（海南） cannot find its application resources: {error}"
+        );
         std::process::exit(1);
     });
     if std::env::args_os().any(|argument| argument == "--check-resources") {
-        println!("{}", app_root.display());
+        // Release Windows builds use the GUI subsystem, where stdout may have
+        // no console. The exit code is the contract; do not panic if the path
+        // cannot be printed.
+        let _ = writeln!(std::io::stdout(), "{}", app_root.display());
         return;
     }
     let assets = AppAssets::new(app_root.clone());
 
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    // A GUI-subsystem Windows release has no console to receive tracing
+    // output. Keep the local Linux/macOS diagnostics, but do not let a
+    // missing console handle become a startup failure on Windows.
+    #[cfg(all(windows, not(debug_assertions)))]
     tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
+        .with_writer(std::io::sink)
+        .with_env_filter(filter)
         .init();
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 
     gpui_kit::application()
         .with_assets(assets)

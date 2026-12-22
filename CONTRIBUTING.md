@@ -92,7 +92,8 @@ Two projects this one is built on are developed alongside it:
   `gpui-base`, and the `gpui-shell` runtime that executes `app/`. Pinned by
   `Cargo.lock`; `cargo update -p gpui-kit -p gpui-shell` moves it.
 - **[omarchy-ui](https://github.com/huacnlee/omarchy-ui)** — the component
-  library, fetched as a Git dependency named in `app/gpui-shell.json`.
+  library. It is vendored under `app/vendor/omarchy-ui` and exposed through
+  `app/omarchy-ui.js`, so the app runs without fetching a Git dependency.
 
 A behavior that looks wrong here is often theirs, and worth fixing there rather
 than working around. Their CI builds with `-D warnings`, so run

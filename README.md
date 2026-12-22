@@ -25,12 +25,13 @@
 - 委托预览、提交和撤单已映射到 ctrade 规范接口
 - 交易票据不预填价格，显示最新价和当日涨跌停价，并在 Review 前拦截越界价格
 - 自选添加会按精确市场校验证券、拒绝不支持的代码并去重
+- `omarchy-ui` 随 app 内置，启动不再从 GitHub 拉取 Git 依赖
 - Omarchy 跟随系统主题、深浅色切换、原有键盘导航和快捷键
 - 保留 Longbridge Lite 的可调整分栏、虚拟列表和 GPUI Shell 渲染层
 
 ## 安装
 
-当前发行版：[v0.7.3](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.3)
+当前发行版：[v0.7.4](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.4)
 
 Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 
@@ -56,7 +57,7 @@ cargo run
 GUOSEN_WEALTH_APP_DIR="$PWD/app" guosen-wealth
 ```
 
-host 使用 gpui-shell 0.8.1（app manifest 要求最低 0.8.0），支持 `${homeDir}` 和 `os.homedir()`；Linux/macOS 的 ctrade 目录是 `~/.ctrade`，Windows 是 `%USERPROFILE%\.ctrade`。旧的官方 Longbridge Lite v0.6.0 host 不支持这些能力，不能加载当前 app。Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`；首次运行会解析 `app/gpui-shell.json` 中声明的 `omarchy-ui` 依赖。
+host 使用 gpui-shell 0.8.1（app manifest 要求最低 0.8.0），支持 `${homeDir}` 和 `os.homedir()`；Linux/macOS 的 ctrade 目录是 `~/.ctrade`，Windows 是 `%USERPROFILE%\.ctrade`。旧的官方 Longbridge Lite v0.6.0 host 不支持这些能力，不能加载当前 app。Linux 上 host 需要 `libxkbcommon-x11-0` 和 `libxcb-xkb1`。`omarchy-ui` 已随 app 内置（`app/vendor/omarchy-ui`），首次运行不再需要从 GitHub 拉取 Git 依赖。
 
 登录时显示的服务地址来自 `~/.ctrade/server`。文件不存在时回退到 `http://172.20.2.4:8866`；行情地址由这个地址的端口从 `8866` 换成 `8867` 得到。
 
@@ -158,6 +159,7 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
+- `v0.7.4` 的 app 使用内置 `omarchy-ui`，在空依赖缓存和断网条件下仍能启动到登录页；Windows release host 使用 `windows_subsystem = "windows"`，不再附带控制台窗口。
 - `v0.7.2` 的 Intraday 自动刷新在 Linux + gpui-shell 0.8.1 host 上验证：登录 35 秒后图表加载次数由 1 增至 2，图表持续补齐当日分钟线。
 - `v0.7.3` 的 szmd `/intraday` 已在部署机 8867 上验证返回 L1 回退序列；客户端在 `/intraday` 可用时合并高频点和 `/kline` 分钟历史，旧服务 404 时回退 1 分钟。
 - `v0.7.1` 的修改在 Linux x86_64 + gpui-shell 0.8.1 host 上实测：交易票据价格默认为空，输入新价格不会拼接到旧值；输入超过涨停价 12.83 会被 Review 拦截；`000001.SH` 可正确以“上证指数”加入自选，`000001.US` 被拒绝且不写入文件。

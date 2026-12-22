@@ -20,6 +20,12 @@ into the visible application and README.
 - **Quotes and charts**: the WebSocket quote stream is replaced by a polling
   stream over szmd `/quotes`, `/kline`, `/ticks` and `/intraday`. The existing
   view callbacks and chart queries keep their original shapes.
+- **Offline app assets**: `omarchy-ui` is vendored under
+  `app/vendor/omarchy-ui` (upstream commit `8def542`) and exposed through
+  `app/omarchy-ui.js`. The manifest no longer declares a Git dependency, so
+  startup does not clone or fetch from GitHub.
+- **Windows host**: release builds use the Windows GUI subsystem, so the
+  desktop client does not open a console window.
 - **Intraday granularity**: `/intraday` returns the finest current-day series
   szmd has: tick history when the feed delivers executions, otherwise an L1
   snapshot fallback at the configured interval. The client merges minute
