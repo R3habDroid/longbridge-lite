@@ -159,7 +159,7 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
-- `v0.7.4` 的 app 使用内置 `omarchy-ui`，在空依赖缓存和断网条件下仍能启动到登录页；Windows release host 使用 `windows_subsystem = "windows"`，不再附带控制台窗口。
+- `v0.7.4` 的 app 使用内置 `omarchy-ui`，在空依赖缓存条件下启动到登录页且不发起 Git 依赖拉取；Windows release host 使用 `windows_subsystem = "windows"`，不再附带控制台窗口。
 - `v0.7.2` 的 Intraday 自动刷新在 Linux + gpui-shell 0.8.1 host 上验证：登录 35 秒后图表加载次数由 1 增至 2，图表持续补齐当日分钟线。
 - `v0.7.3` 的 szmd `/intraday` 已在部署机 8867 上验证返回 L1 回退序列；客户端在 `/intraday` 可用时合并高频点和 `/kline` 分钟历史，旧服务 404 时回退 1 分钟。
 - `v0.7.1` 的修改在 Linux x86_64 + gpui-shell 0.8.1 host 上实测：交易票据价格默认为空，输入新价格不会拼接到旧值；输入超过涨停价 12.83 会被 Review 拦截；`000001.SH` 可正确以“上证指数”加入自选，`000001.US` 被拒绝且不写入文件。
