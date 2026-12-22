@@ -11,10 +11,10 @@ export default class PortfolioUiProbe extends LongbridgeApp {
       net_assets: "25000.00",
       total_cash: "5000.00",
       buy_power: "8000.00",
-      currency: "USD",
+      currency: "CNY",
       risk_level: "1",
     };
-    this.fxRates = new Map([["USD", 1]]);
+    this.fxRates = new Map([["CNY", 1]]);
     this.holdings = [
       {
         symbol: "AAPL.US",
@@ -22,14 +22,14 @@ export default class PortfolioUiProbe extends LongbridgeApp {
         quantity: "10",
         available: "8",
         costPrice: "180",
-        currency: "USD",
+        currency: "CNY",
       },
     ];
     this.quotes = [];
     this.portfolioQuotes = [
       {
         symbol: "AAPL.US",
-        currency: "USD",
+        currency: "CNY",
         last: "188",
         prevClose: "185",
       },

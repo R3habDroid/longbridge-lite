@@ -83,8 +83,8 @@ import {
 } from "./watchlist_edit.js";
 import {
   accountTotals,
-  allocationInUsd,
-  normalizeUsdRates,
+  allocationInCny,
+  normalizeCnyRates,
   portfolioPresentation,
 } from "./portfolio.js";
 import PriceChartView, {
@@ -633,7 +633,7 @@ export default class LongbridgeApp extends View {
     this.authorization = null;
     this.authorizationGeneration = 0;
     this.account = null;
-    this.fxRates = new Map([["USD", 1]]);
+    this.fxRates = new Map([["CNY", 1]]);
     /** @type {LongbridgeHoldingRow[]} */
     this.holdings = [];
     this.initOrdersState();
@@ -2970,17 +2970,17 @@ export default class LongbridgeApp extends View {
   async refreshPortfolio() {
     // Keep authenticated reads sequential: if both discover an expired access
     // token together, two refresh-token rotations could race.
-    const account = await get("/v1/asset/account", { currency: "USD" });
+    const account = await get("/v1/asset/account", { currency: "CNY" });
     const positions = await get("/v1/asset/stock");
     let exchangeRates = null;
     try {
       exchangeRates = await get("/v1/asset/exchange_rates");
     } catch (_) {
-      // The account snapshot is already USD. Native-currency holdings remain
+      // The account snapshot is already CNY. Native-currency holdings remain
       // visibly unpriced until the optional exchange-rate read succeeds.
     }
     this.account = firstRecord(account);
-    this.fxRates = normalizeUsdRates(exchangeRates);
+    this.fxRates = normalizeCnyRates(exchangeRates);
     this.holdings = normalizeHoldings(positions);
     const previous = new Map(this.portfolioQuotes.map((quote) => [quote.symbol, quote]));
     this.portfolioQuotes = initialQuotes(
@@ -3034,7 +3034,7 @@ export default class LongbridgeApp extends View {
     this.connectedToken = null;
     this.authorization = null;
     this.account = null;
-    this.fxRates = new Map([["USD", 1]]);
+    this.fxRates = new Map([["CNY", 1]]);
     this.holdings = [];
     this.initOrdersState();
     this.status = { state: "offline" };
@@ -5177,7 +5177,7 @@ export default class LongbridgeApp extends View {
       [...this.quotes, ...this.portfolioQuotes],
       this.fxRates,
     );
-    const allocation = allocationInUsd(
+    const allocation = allocationInCny(
       this.holdings,
       [...this.quotes, ...this.portfolioQuotes],
       this.fxRates,
@@ -5194,7 +5194,7 @@ export default class LongbridgeApp extends View {
           netAssets: stringValue(balance.net_assets ?? balance.netAssets),
           totalCash: stringValue(balance.total_cash ?? balance.totalCash),
           buyingPower: stringValue(balance.buy_power ?? balance.buyPower),
-          currency: "USD",
+          currency: stringValue(balance.currency ?? "CNY"),
           risk: stringValue(balance.risk_level ?? balance.riskLevel),
         }
       : null;
@@ -5278,7 +5278,7 @@ export default class LongbridgeApp extends View {
                   // The control stays opposite the heading; only the words
                   // that describe the card sit next to its name.
                   this.allocationHelp(tokens, allocation),
-                  { note: "Market value in USD" },
+                  { note: "Market value in CNY" },
                 )
                   .flex_basis(0)
                   .flex_grow(6)
@@ -5638,7 +5638,7 @@ export default class LongbridgeApp extends View {
    * list of commands, so it announces itself as a group and not a menu.
    *
    * @param {import("gpui-base").Theme} tokens
-   * @param {ReturnType<import("./portfolio.js").allocationInUsd>} allocation
+   * @param {ReturnType<import("./portfolio.js").allocationInCny>} allocation
    */
   allocationHelp(tokens, allocation) {
     const priced = allocation.slices.length;
@@ -5662,7 +5662,7 @@ export default class LongbridgeApp extends View {
           .child(
             muted(
               tokens,
-              "Positions are ranked by market value in USD. The five largest keep a colour of " +
+              "Positions are ranked by market value in CNY. The five largest keep a colour of " +
                 "their own; everything after them is folded into one grey Other, because a " +
                 "sixth hue would repeat one that already means a different holding.",
             ),

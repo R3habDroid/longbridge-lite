@@ -1,17 +1,15 @@
 import { View } from "gpui-kit";
 import {
   accountTotals,
-  allocationInUsd,
+  allocationInCny,
   allocationSliceAt,
   foldAllocationSlices,
-  normalizeUsdRates,
+  normalizeCnyRates,
   portfolioPresentation,
   quoteIndex,
 } from "./portfolio.js";
 
-const rates = normalizeUsdRates({
-  exchanges: [{ base_currency: "HKD", other_currency: "USD", average_rate: "0.128" }],
-});
+const rates = normalizeCnyRates({ exchanges: [] });
 
 const presentation = portfolioPresentation(
   [
@@ -21,7 +19,7 @@ const presentation = portfolioPresentation(
       quantity: "10",
       available: "8",
       costPrice: "180",
-      currency: "USD",
+      currency: "CNY",
     },
     {
       symbol: "700.HK",
@@ -29,7 +27,7 @@ const presentation = portfolioPresentation(
       quantity: "20",
       available: "20",
       costPrice: "600",
-      currency: "HKD",
+      currency: "CNY",
     },
   ],
   [
@@ -39,29 +37,29 @@ const presentation = portfolioPresentation(
   rates,
 );
 
-if (presentation.holdings[0].todayPnl !== "+30.00") throw new Error("USD daily P/L");
-if (presentation.holdings[0].totalPnl !== "+80.00") throw new Error("USD total P/L");
-if (presentation.holdings[0].totalPnlPercent !== "+4.44%") throw new Error("USD total P/L percent");
-if (presentation.holdings[1].todayPnl !== "-12.80") throw new Error("HKD daily P/L in USD");
-if (presentation.holdings[1].totalPnl !== "-25.60") throw new Error("HKD total P/L in USD");
-if (presentation.summaries.length !== 1 || presentation.summaries[0].currency !== "USD")
-  throw new Error("portfolio summary is consolidated in USD");
-if (presentation.summaries[0].todayPnl !== "+17.20") throw new Error("USD summary");
-if (presentation.summaries[0].totalPnl !== "+54.40") throw new Error("USD total summary");
+if (presentation.holdings[0].todayPnl !== "+30.00") throw new Error("CNY daily P/L");
+if (presentation.holdings[0].totalPnl !== "+80.00") throw new Error("CNY total P/L");
+if (presentation.holdings[0].totalPnlPercent !== "+4.44%") throw new Error("CNY total P/L percent");
+if (presentation.holdings[1].todayPnl !== "-100.00") throw new Error("second daily P/L");
+if (presentation.holdings[1].totalPnl !== "-200.00") throw new Error("second total P/L");
+if (presentation.summaries.length !== 1 || presentation.summaries[0].currency !== "CNY")
+  throw new Error("portfolio summary is consolidated in CNY");
+if (presentation.summaries[0].todayPnl !== "-70.00") throw new Error("CNY summary");
+if (presentation.summaries[0].totalPnl !== "-120.00") throw new Error("CNY total summary");
 
 const missingQuote = portfolioPresentation(
-  [{ symbol: "MSFT.US", quantity: "2", costPrice: "400", currency: "USD" }],
+  [{ symbol: "MSFT.US", quantity: "2", costPrice: "400", currency: "CNY" }],
   [],
 );
 if (missingQuote.holdings[0].todayPnl !== "--" || missingQuote.holdings[0].totalPnl !== "--")
   throw new Error("missing quotes must not look like losses");
 if (missingQuote.summaries.length !== 0) throw new Error("missing quotes cannot enter summaries");
 
-const allocation = allocationInUsd(
+const allocation = allocationInCny(
   [
-    { symbol: "AAPL.US", name: "Apple", quantity: "10", currency: "USD" },
-    { symbol: "MSFT.US", name: "Microsoft", quantity: "5", currency: "USD" },
-    { symbol: "700.HK", name: "Tencent", quantity: "20", currency: "HKD" },
+    { symbol: "AAPL.US", name: "Apple", quantity: "10", currency: "CNY" },
+    { symbol: "MSFT.US", name: "Microsoft", quantity: "5", currency: "CNY" },
+    { symbol: "700.HK", name: "Tencent", quantity: "20", currency: "CNY" },
     { symbol: "D05.SG", name: "DBS", quantity: "4", currency: "SGD" },
   ],
   [
@@ -71,10 +69,10 @@ const allocation = allocationInUsd(
   ],
   rates,
 );
-if (allocation.currency !== "USD" || allocation.total !== 5280 || allocation.slices.length !== 3)
-  throw new Error("allocation is consolidated in USD");
-if (Math.abs(allocation.slices[2].value - 1280) > 0.001)
-  throw new Error("HKD allocation converts to USD");
+if (allocation.currency !== "CNY" || allocation.total !== 14000 || allocation.slices.length !== 3)
+  throw new Error("allocation is consolidated in CNY");
+if (Math.abs(allocation.slices[2].value - 10000) > 0.001)
+  throw new Error("CNY allocation keeps the native value");
 if (allocation.unpriced.length !== 1 || allocation.unpriced[0].symbol !== "D05.SG")
   throw new Error("unpriced holdings are reported without entering the donut");
 
@@ -83,14 +81,14 @@ if (allocation.unpriced.length !== 1 || allocation.unpriced[0].symbol !== "D05.S
 // borrowing a hue that already names a different holding.
 const ranked = foldAllocationSlices(allocation);
 if (ranked.length !== 3) throw new Error("an allocation under the limit keeps every slice");
-// AAPL and MSFT are both 2000 USD; a stable sort leaves the tie in the order
-// the holdings arrived, and 700.HK converts to 1280 USD behind them.
-if (ranked.map((slice) => slice.symbol).join(",") !== "AAPL.US,MSFT.US,700.HK")
+// 700.HK is the largest at 10,000 CNY; AAPL and MSFT tie at 2,000 CNY, and a
+// stable sort leaves that tie in the order the holdings arrived.
+if (ranked.map((slice) => slice.symbol).join(",") !== "700.HK,AAPL.US,MSFT.US")
   throw new Error("wedges are ordered largest first");
 if (ranked.some((slice) => slice.other)) throw new Error("nothing is folded below the limit");
 
 const wide = {
-  currency: "USD",
+  currency: "CNY",
   total: 280,
   unpriced: [],
   slices: [
@@ -133,9 +131,9 @@ const positionQuotes = [
   { symbol: "MSFT.US", last: "400", prevClose: "390" },
 ];
 const indexedHoldings = [
-  { symbol: "AAPL.US", name: "Apple", quantity: "10", costPrice: "180", currency: "USD" },
-  { symbol: "MSFT.US", name: "Microsoft", quantity: "5", costPrice: "300", currency: "USD" },
-  { symbol: "700.HK", name: "Tencent", quantity: "20", costPrice: "600", currency: "HKD" },
+  { symbol: "AAPL.US", name: "Apple", quantity: "10", costPrice: "180", currency: "CNY" },
+  { symbol: "MSFT.US", name: "Microsoft", quantity: "5", costPrice: "300", currency: "CNY" },
+  { symbol: "700.HK", name: "Tencent", quantity: "20", costPrice: "600", currency: "CNY" },
 ];
 const concatenated = [...watchlistQuotes, ...positionQuotes];
 const shared = quoteIndex(watchlistQuotes, positionQuotes);
@@ -147,8 +145,8 @@ if (
 )
   throw new Error("a shared quote index presents the holdings identically");
 if (
-  JSON.stringify(allocationInUsd(indexedHoldings, shared, rates)) !==
-  JSON.stringify(allocationInUsd(indexedHoldings, concatenated, rates))
+  JSON.stringify(allocationInCny(indexedHoldings, shared, rates)) !==
+  JSON.stringify(allocationInCny(indexedHoldings, concatenated, rates))
 )
   throw new Error("a shared quote index allocates identically");
 
@@ -218,9 +216,9 @@ for (const [held, message] of ringCases) if (!held) throw new Error(message);
 // number in the place a reader looks for the total is a different question
 // answered, not a small error.
 const totals = accountTotals(allocation, "1.52");
-if (totals.currency !== "USD" || Math.abs(totals.total - 5281.52) > 0.001)
+if (totals.currency !== "CNY" || Math.abs(totals.total - 14001.52) > 0.001)
   throw new Error("total assets are the positions plus the cash beside them");
-if (Math.abs(totals.positions - 5280) > 0.001 || Math.abs(totals.cash - 1.52) > 0.001)
+if (Math.abs(totals.positions - 14000) > 0.001 || Math.abs(totals.cash - 1.52) > 0.001)
   throw new Error("and each half stays available on its own");
 // The fixture holds a Singapore position with no quote, so this total is short
 // by whatever that is worth. A short total written as a plain number reads as

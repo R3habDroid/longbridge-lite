@@ -13,11 +13,6 @@ import { startedToday, toLongbridgeOrder, toLongbridgeOrders } from "./ctrade_or
 
 export const TRADE_ORDER_PATH = "/v1/trade/order";
 
-// Longbridge Lite displays USD totals. The ctrade account is CNY; this is the
-// conversion used to keep the existing portfolio arithmetic meaningful. It is
-// a display conversion only — orders and balances still go to the broker in
-// CNY.
-const CNY_TO_USD = 0.139;
 const ORDER_PAGE_LIMIT = 500;
 
 function watchlistPath() {
@@ -195,7 +190,7 @@ async function postJSON(path, body) {
 
 function money(value) {
   const number = Number(value);
-  return Number.isFinite(number) ? (number * CNY_TO_USD).toFixed(2) : "--";
+  return Number.isFinite(number) ? number.toFixed(2) : "--";
 }
 
 function allOrders() {
@@ -220,6 +215,7 @@ async function account() {
     net_assets: money(balance.total_assets),
     total_cash: money(balance.cash),
     buy_power: money(balance.available),
+    currency: "CNY",
     risk_level: "Normal",
   };
 }
@@ -242,13 +238,7 @@ async function holdings() {
 
 const EXCHANGE_RATES = {
   data: {
-    exchanges: [
-      {
-        base_currency: "USD",
-        other_currency: "CNY",
-        average_rate: CNY_TO_USD,
-      },
-    ],
+    exchanges: [],
   },
 };
 

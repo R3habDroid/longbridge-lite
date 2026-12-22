@@ -1,5 +1,5 @@
-// Pure portfolio arithmetic. Monetary totals are converted to USD using rates
-// supplied by Longbridge; a missing rate is surfaced as unpriced data rather
+// Pure portfolio arithmetic. This is a CNY account: totals are kept in CNY and
+// a missing rate for any other currency is surfaced as unpriced data rather
 // than silently relabelling a native-currency amount.
 
 function number(value) {
@@ -16,26 +16,26 @@ function percent(value) {
   return `${signed(value)}%`;
 }
 
-/** Normalizes Longbridge exchange rates to USD per one unit of each currency. */
-export function normalizeUsdRates(payload) {
+/** Normalizes exchange rates to CNY per one unit of each currency. */
+export function normalizeCnyRates(payload) {
   const root = payload && typeof payload === "object" ? payload : {};
   const data = root.data && typeof root.data === "object" ? root.data : root;
   const exchanges = Array.isArray(data.exchanges) ? data.exchanges : [];
-  const rates = new Map([["USD", 1]]);
+  const rates = new Map([["CNY", 1]]);
   for (const item of exchanges) {
     if (!item || typeof item !== "object") continue;
     const base = String(item.base_currency ?? item.baseCurrency ?? "");
     const other = String(item.other_currency ?? item.otherCurrency ?? "");
     const rate = number(item.average_rate ?? item.averageRate);
     if (!(rate > 0)) continue;
-    if (base === "USD" && other !== "USD") rates.set(other, rate);
-    else if (other === "USD" && base !== "USD") rates.set(base, rate);
+    if (base === "CNY" && other !== "CNY") rates.set(other, rate);
+    else if (other === "CNY" && base !== "CNY") rates.set(base, rate);
   }
   return rates;
 }
 
-function usdRate(currency, rates) {
-  if (currency === "USD") return 1;
+function cnyRate(currency, rates) {
+  if (currency === "CNY") return 1;
   const rate = rates instanceof Map ? rates.get(currency) : undefined;
   return Number.isFinite(rate) && rate > 0 ? rate : null;
 }
@@ -58,15 +58,15 @@ function indexQuotes(quotes) {
   return quotes instanceof Map ? quotes : quoteIndex(quotes);
 }
 
-/** Consolidates priced holding market values in USD. */
-export function allocationInUsd(holdings, quotes, rates = new Map([["USD", 1]])) {
+/** Consolidates priced holding market values in CNY. */
+export function allocationInCny(holdings, quotes, rates = new Map([["CNY", 1]])) {
   const quotesBySymbol = indexQuotes(quotes);
-  const group = { currency: "USD", total: 0, slices: [], unpriced: [] };
+  const group = { currency: "CNY", total: 0, slices: [], unpriced: [] };
 
   for (const holding of holdings) {
     const quote = quotesBySymbol.get(holding.symbol) ?? {};
     const currency = holding.currency === "--" ? (quote.currency ?? "--") : holding.currency;
-    const rate = usdRate(currency, rates);
+    const rate = cnyRate(currency, rates);
     const nativeValue = number(holding.quantity) * number(quote.last);
     if (nativeValue > 0 && rate !== null) {
       const value = nativeValue * rate;
@@ -116,7 +116,7 @@ export function accountTotals(allocation, cash) {
   const positions = number(allocation.total);
   const held = number(cash);
   return {
-    currency: "USD",
+    currency: "CNY",
     positions,
     cash: held,
     total: positions + held,
@@ -129,9 +129,9 @@ export function amount(value) {
   return number(value).toFixed(2);
 }
 
-export function portfolioPresentation(holdings, quotes, rates = new Map([["USD", 1]])) {
+export function portfolioPresentation(holdings, quotes, rates = new Map([["CNY", 1]])) {
   const quotesBySymbol = indexQuotes(quotes);
-  const summary = { currency: "USD", todayPnlValue: 0, totalPnlValue: 0 };
+  const summary = { currency: "CNY", todayPnlValue: 0, totalPnlValue: 0 };
   let summaryCount = 0;
 
   const presented = holdings.map((holding) => {
@@ -146,7 +146,7 @@ export function portfolioPresentation(holdings, quotes, rates = new Map([["USD",
     const totalCost = cost * quantity;
     const totalPnlPercent = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
     const currency = holding.currency === "--" ? (quote.currency ?? "--") : holding.currency;
-    const rate = usdRate(currency, rates);
+    const rate = cnyRate(currency, rates);
     if (hasQuote && rate !== null) {
       summary.todayPnlValue += todayPnl * rate;
       summary.totalPnlValue += totalPnl * rate;

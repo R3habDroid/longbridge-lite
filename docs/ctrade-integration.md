@@ -11,7 +11,7 @@ into the visible application and README.
   `POST /api/v1/auth/login` on cli-server and keeps the returned session token
   in the shell's localStorage.
 - **Account**: `/v1/asset/account`, `/v1/asset/stock`, `/v1/asset/exchange_rates`
-  read cli-server balances, positions and a fixed CNY→USD display rate.
+  read cli-server balances and positions and present the CNY account directly.
 - **Orders**: `/v1/trade/order/today` and `/history` read cli-server orders.
   Submit maps to preview + submit; cancel maps to the canonical cancel endpoint.
   Replace is not supported by the canonical API and reports an error.
@@ -83,7 +83,9 @@ On WSL the Linux host needs `libxkbcommon-x11-0` and `libxcb-xkb1`.
   instead of fabricated history.
 - Positions are shown for positive quantities only; Hong Kong / non-A-share
   rows already excluded by cli-server are not displayed.
-- The CNY-to-USD conversion is display-only (fixed 0.139).
+- Portfolio amounts are CNY. The account, cash, buying power, P/L and
+  allocation are shown in CNY directly; the old CNY-to-USD display conversion
+  was removed.
 - Order replace has no canonical counterpart yet.
 - The original Longbridge-specific tests still target the unused upstream
   modules; the new boundary has no equivalent test suite yet.

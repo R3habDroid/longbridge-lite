@@ -254,8 +254,8 @@ const COLUMN_HINTS = Object.freeze({
   Session: "Trading status, or the session the quote came from",
   Quantity: "Shares held, and how many of them are available",
   "Last / Cost": "Latest price over the average cost of the position",
-  "Today's P/L": "Move since the previous close, in USD",
-  "Total P/L": "Move against cost, in USD and percent",
+  "Today's P/L": "Move since the previous close, in CNY",
+  "Total P/L": "Move against cost, in CNY and percent",
   Side: "Buy or sell, over the order type",
   Status: "Where the order stands, over whatever the broker said about it",
   Filled: "Shares executed, of the quantity ordered",
@@ -1011,7 +1011,7 @@ function donutSlice(tokens, slice, index, total, count, state = "resting") {
  * the question the row asks.
  *
  * @param {import("gpui-base").Theme} tokens
- * @param {ReturnType<import("./portfolio.js").allocationInUsd>} group
+ * @param {ReturnType<import("./portfolio.js").allocationInCny>} group
  * @param {{ hovered?: string | null, onHover?: (symbol: string | null, cx: import("gpui-kit").Context) => void }} [pointer]
  */
 export function allocationChart(tokens, group, pointer = {}) {

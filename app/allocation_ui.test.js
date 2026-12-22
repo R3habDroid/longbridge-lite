@@ -5,7 +5,7 @@ import { allocationChart } from "./ui.js";
 // Seven priced positions against five hues: the chart has to fold, and the
 // probe exists to show what it folds to.
 const group = {
-  currency: "USD",
+  currency: "CNY",
   total: 280,
   unpriced: [{ symbol: "D05.SG", name: "DBS" }],
   slices: [

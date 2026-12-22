@@ -25,13 +25,14 @@
 - 委托预览、提交和撤单已映射到 ctrade 规范接口
 - 交易票据不预填价格，显示最新价和当日涨跌停价，并在 Review 前拦截越界价格
 - 自选添加会按精确市场校验证券、拒绝不支持的代码并去重
+- 组合账户、现金、购买力、盈亏和资产分配统一按 CNY 展示，不做 USD 换算
 - `omarchy-ui` 随 app 内置，启动不再从 GitHub 拉取 Git 依赖
 - Omarchy 跟随系统主题、深浅色切换、原有键盘导航和快捷键
 - 保留 Longbridge Lite 的可调整分栏、虚拟列表和 GPUI Shell 渲染层
 
 ## 安装
 
-当前发行版：[v0.7.4](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.4)
+当前发行版：[v0.7.5](https://github.com/R3habDroid/longbridge-lite/releases/tag/v0.7.5)
 
 Windows x64（Windows 10 及以上）在 PowerShell 中安装：
 
@@ -68,7 +69,7 @@ host 使用 gpui-shell 0.8.1（app manifest 要求最低 0.8.0），支持 `${ho
 | 登录 | `POST /api/v1/auth/login`（KCBP / ATP），token key `ctrade.session.v1`；无 refresh token，退出时尽力调用 `/api/v1/auth/logout` |
 | 资金 | `GET /api/v1/balances` |
 | 持仓 | `GET /api/v1/positions`，界面只显示 `qty > 0` 的行 |
-| 汇率 | 固定 `CNY→USD = 0.139`，只用于总资产和购买力的 USD 展示 |
+| 组合币种 | 账户和持仓使用 CNY；总资产、现金、购买力、盈亏和资产分配都直接以 CNY 展示，不做 USD 换算 |
 | 自选 | 读 `~/.ctrade/watchlist.json`，规范分组 id 为 `1`、名称为 `自选`；增删通过 `/v1/watchlist/groups` 适配 |
 | 委托读取 | `GET /api/v1/orders?limit=500`，按本地日期拆分为 today / history |
 | 下单 | 先 `POST /api/v1/orders/preview`，再 `POST /api/v1/orders` |
@@ -159,6 +160,7 @@ Linux / Windows 使用 `ctrl`，macOS 使用对应的 `cmd`；按 `ctrl-k` 打�
 
 ## 验证状态
 
+- `v0.7.5` 的 Portfolio 数据路径已改为 CNY：账户金额不再乘 `0.139`，总资产、现金、购买力、盈亏、分配图和提示全部以 CNY 显示。
 - `v0.7.4` 的 app 使用内置 `omarchy-ui`，在空依赖缓存条件下启动到登录页且不发起 Git 依赖拉取；Windows release host 使用 `windows_subsystem = "windows"`，不再附带控制台窗口。
 - `v0.7.2` 的 Intraday 自动刷新在 Linux + gpui-shell 0.8.1 host 上验证：登录 35 秒后图表加载次数由 1 增至 2，图表持续补齐当日分钟线。
 - `v0.7.3` 的 szmd `/intraday` 已在部署机 8867 上验证返回 L1 回退序列；客户端在 `/intraday` 可用时合并高频点和 `/kline` 分钟历史，旧服务 404 时回退 1 分钟。

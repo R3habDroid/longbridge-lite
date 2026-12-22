@@ -1,7 +1,7 @@
 {
   "id": "com.guosenwealth.desktop",
   "name": "国信财富（海南）",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "shell-version": "0.8.0",
   "entry": "main.js",
   "capabilities": {
